@@ -1,0 +1,11 @@
+{
+  "by": "Jed",
+  "games": [
+    {
+      "title": "Crashers",
+      "folder": "crashers",
+      "about": "Race and battle little cars on sky tracks and under the sea.",
+      "cover": "crashers/cover.png"
+    }
+  ]
+}
