@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1b6fd6">
-<title>Crashers 2.0 · v2.5</title>
+<title>Crashers 2.0 · v2.6</title>
 <meta name="claude:search" content="Crashers is a 3D low-poly car battle and racing game that runs in the browser. Pick a track, Sky Island or Coral Peak, then race three laps or battle with item boxes, drifting, drafting and boosts against computer cars. Arcade kart racer with keyboard, gamepad and arcade stick controls.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
@@ -395,7 +395,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#9cc8f0;font-family:'N
 
 <script type="module">
 import * as THREE from 'three';
-const VERSION='2.5';
+const VERSION='2.6';
 const $=id=>document.getElementById(id);
 const clamp=(x,a,b)=>x<a?a:x>b?b:x;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -445,12 +445,14 @@ const headL=new THREE.SpotLight('#fff1d0',0,90,0.62,0.55,1.1);headL.castShadow=f
 // ---------- tracks ----------
 // Every track is a closed spline. Cars live in "track space": s = distance along, u = sideways, h = height above the road.
 const RT=9, GRAV=25, STEP=1/120;
-let TR=null,L=1,NS=1,DS=1,sP=[],C,T,N,R,K,GEO,HW,ZW,ZC,GRV,EDG,PADS=[],JUMPS=[],WG=scene;
+let TR=null,L=1,NS=1,DS=1,sP=[],C,T,N,R,K,KSG,GEO,HW,ZW,ZC,GRV,EDG,PADS=[],JUMPS=[],WG=scene;
 const wrapD=(a,b)=>{let d=a-b;if(d>L/2)d-=L;else if(d<-L/2)d+=L;return d;};
-const curlAt=s=>TR.F.curl(s);
+// v2.6: a negative curl means the road wraps the OUTSIDE of a tube (you drive around a filled pipe). K holds how much, KSG the side.
+const curlAt=s=>Math.abs(TR.F.curl(s)),outAt=s=>TR.F.curl(s)<0;
 const liftAt=s=>{for(const j of JUMPS)if(s>j.lip-j.ramp&&s<=j.lip)return j.lift*Math.pow((s-j.lip+j.ramp)/j.ramp,1.5);return 0;};
 const liftSlope=s=>{for(const j of JUMPS)if(s>j.lip-j.ramp&&s<=j.lip)return j.lift*1.5*Math.sqrt((s-j.lip+j.ramp)/j.ramp)/j.ramp;return 0;};
-const inGap=s=>{for(const j of JUMPS)if(s>j.g0&&s<j.g1)return true;return false;};
+const inGap=s=>{for(const j of JUMPS)if(!j.soft&&s>j.g0&&s<j.g1)return true;return false;};
+const inSoft=s=>{for(const j of JUMPS)if(j.soft&&s>j.g0&&s<j.g1)return true;return false;}; // v2.6 a drop into water: no road, but nothing to fall into
 const nearJump=(s,a=6,b=8)=>{for(const j of JUMPS)if(s>j.lip-j.ramp-a&&s<j.g1+b)return true;return false;};
 const TRACKS=[
 {id:'sky',name:'Sky Island',blurb:'Floating islands, a loop tube and a cloud jump.',fall:'Into the clouds!',seed:1234567,
@@ -485,7 +487,33 @@ const TRACKS=[
   crystals:(()=>{const o=[];for(let k=0;k<9;k++)o.push([a0+24+k*11,-17+Math.sin(k*1.3)*2.4]);for(let k=0;k<5;k++)o.push([sP[11]+30+k*9,5.5-k*2.4]);for(let k=0;k<5;k++)o.push([sP[13]+10+k*8,-5+k*2.3]);return o;})(),
   cones:[[sP[1]+70,7.3],[sP[1]+78,7.3],[sP[1]+86,7.3],[sP[16]-30,-7.3],[sP[16]-22,-7.3],[sP[16]-14,-7.3],[sP[0]+70,-7.4],[sP[0]+76,-7.4],[sP[10]+30,7.3],[sP[10]+38,7.3]],
   zones:[[sP[2]+30,'Glass Reef Tunnel'],[sP[6]-50,'The Deep Jump'],[sP[11]-30,'Crystal Mountain'],[sP[14]-10,'Cliff Bridge']]};},
- env:t=>envCoral(t)}];
+ env:t=>envCoral(t)},
+// v2.6 Three Worlds (Jed's design): land, a mountain tunnel, a glass tube under the sea, Boost Alley, the Super Straight,
+// a climb into the clouds, the Sky Road, a drop into the ocean, under the island, round the outside of a pipe, and up the cliff home.
+{id:'worlds',name:'Three Worlds',blurb:'Land, sea and sky in one big lap. Climb into the clouds, then drop into the ocean.',fall:'Into the clouds!',seed:424242,banner:'#7b4fd6',
+ cp:[[-150,6,0],[-148,6,70],[-100,7,120],[-20,8,128],[60,12,85],[72,16,10],[50,18,-70],[55,14,-150],[100,-6,-220],[200,-30,-282],[292,-24,-222],[306,0,-140],[288,8,-68],[212,8,-48],[192,8,18],[250,8,58],[272,8,122],[274,8,200],[274,10,245],[270,100,285],[245,170,338],[150,190,388],[0,195,402],[-130,188,366],[-205,165,302],[-215,105,252],[-185,40,215],[-130,-30,175],[-60,-44,130],[0,-48,40],[30,-48,-60],[10,-46,-170],[-70,-30,-215],[-170,-32,-218],[-236,-44,-176],[-228,-47,-128],[-210,-46,-112],[-196,-10,-100],[-180,5,-86],[-155,6,-50]],
+ fog:['#cfe6f7',320,2300],skyc:['#2a78e0','#c9e8fb','#e6f6ff'],center:[20,40],camR:620,camH:360,
+ setup(sP){const c0=sP[4]+40,c1=sP[7]+38,u0=sP[28]-40,u1=sP[31]+58,LIP=sP[26]-14;return{
+  laps:2,bank:0.35,seaY:0,
+  curl:s=>{if(s>sP[8]&&s<sP[11]+30)return Math.min(smooth(sP[8]+6,sP[8]+34,s),1-smooth(sP[11]-22,sP[11]+12,s));
+   if(s>sP[32]-30&&s<sP[34]+20)return -Math.min(smooth(sP[32]-20,sP[32]+12,s),1-smooth(sP[33]+40,sP[34]+4,s));return 0;},
+  jumps:[{lip:LIP,g0:LIP+0.5,g1:LIP+128,ramp:16,lift:2.6,kv:0.25,k0:6,float:true,soft:true,reach:112}],
+  grav:s=>lerp(1,0.42,Math.min(smooth(LIP-40,LIP-15,s),1-smooth(LIP+105,LIP+140,s))),
+  water:(s,y)=>smooth(1.5,-7,y),
+  cave:s=>Math.max(Math.min(smooth(c0,c0+24,s),1-smooth(c1-24,c1,s)),Math.min(smooth(u0,u0+26,s),1-smooth(u1-26,u1,s))),caveR:[c0,c1],caveU:[u0,u1],
+  edge:s=>(s>sP[20]+30&&s<sP[24]-20)?0:1,
+  noLamps:s=>s>sP[17]&&s<sP[27],
+  zones:[[c0-25,'Granite Tunnel'],[sP[8]+20,'Glass Sea Tube'],[sP[11]+40,'Boost Alley'],[sP[16],'Super Straight'],[sP[18]+5,'Cloud Climb'],[sP[20]+40,'Sky Road'],[LIP-70,'Ocean Drop'],[u0-10,'Under the Island'],[sP[32]-10,'Pipe Run'],[sP[35]-15,'Cliff Climb']],
+  // two shortcuts on the inside of left bends. Crates block them: smash through with any boost.
+  lanes:[{side:-1,a0:34,a1:178,door:16,dv0:10,dv1:12.6,out:24,gate:47},{side:-1,a0:2782,a1:2874,door:14,dv0:10,dv1:12.6,out:23,gate:2793}],
+  pads:[{s:sP[39]+12,u:0},{s:100,u:-18},{s:sP[8]+16,u:0},{s:sP[8]+60,u:14,ring:1},{s:sP[8]+105,u:-18,ring:1},{s:sP[9]+25,u:22,ring:1},{s:sP[9]+75,u:-14,ring:1},{s:sP[10]+10,u:18,ring:1},{s:sP[10]+50,u:-20,ring:1},
+   {s:sP[11]+40,u:-3},{s:sP[11]+62,u:3},{s:sP[12]+12,u:-4},{s:sP[12]+42,u:0},{s:sP[12]+68,u:4},{s:sP[13]+15,u:-3},{s:sP[13]+45,u:3},{s:sP[14]+5,u:0},{s:sP[14]+35,u:-4},{s:sP[14]+60,u:4},{s:sP[15]+18,u:0},{s:sP[15]+45,u:-3},
+   {s:sP[16]+8,u:0,sup:1},{s:sP[16]+48,u:-3},{s:sP[17]+5,u:3},
+   {s:sP[21],u:0},{s:sP[22]-10,u:-4},{s:sP[23],u:4},{s:LIP-45,u:0},{s:LIP+150,u:0},{s:sP[29]+10,u:3},{s:sP[30]-10,u:-3},{s:2825,u:-18},{s:sP[32]+60,u:0},{s:sP[33]+5,u:13,ring:1},{s:sP[34]+52,u:0}],
+  boxes:[[18,[-5,0,5],0.75],sP[3]+40,[sP[6]+20,[-5,0,5]],sP[9]+10,sP[12]+30,sP[14]+50,sP[16]+30,sP[21]+40,sP[22]+60,[sP[23]+30,[-6,0,6]],LIP+175,[2768,[-5,0,5],0.75],sP[32]+30,sP[38]+12],
+  cones:[[sP[39]-20,7.3],[sP[39]-12,7.3],[sP[39]-4,7.3],[sP[12]-20,-7.3],[sP[12]-12,-7.3],[sP[15]-10,7.3],[sP[15]-2,7.3],[sP[15]+6,7.3]],
+  crystals:(()=>{const o=[];for(let k=0;k<7;k++)o.push([c0+40+k*10,-5+k*1.6]);for(let k=0;k<6;k++)o.push([c1-90+k*9,5-k*1.8]);for(let k=0;k<6;k++)o.push([sP[29]+40+k*10,-4+k*1.5]);return o;})()};},
+ env:t=>envWorlds(t)}];
 
 function buildTrack(def){
  seed=def.seed;
@@ -494,11 +522,11 @@ function buildTrack(def){
  const lens=curve.getLengths();L=lens[lens.length-1];NS=Math.round(L/0.5);DS=L/NS;sP=def.cp.map((_,k)=>lens[Math.round(k/def.cp.length*8000)]);
  const F=tr.F=def.setup(sP);JUMPS=F.jumps||[];PADS=F.pads||[];
  C=new Float32Array(NS*3);T=new Float32Array(NS*3);N=new Float32Array(NS*3);R=new Float32Array(NS*3);
- K=new Float32Array(NS);GEO=new Float32Array(NS);HW=new Float32Array(NS);ZW=new Float32Array(NS);ZC=new Float32Array(NS);GRV=new Float32Array(NS);EDG=new Uint8Array(NS);
+ K=new Float32Array(NS);KSG=new Float32Array(NS);GEO=new Float32Array(NS);HW=new Float32Array(NS);ZW=new Float32Array(NS);ZC=new Float32Array(NS);GRV=new Float32Array(NS);EDG=new Uint8Array(NS);
  const p=new V3(),t=new V3(),n0=new V3(),r0=new V3(),a=new V3(),b=new V3();
  const N0=new Float32Array(NS*3),R0=new Float32Array(NS*3),gh=new Float32Array(NS);
  for(let i=0;i<NS;i++){curve.getPointAt(i/NS,p);curve.getTangentAt(i/NS,t);t.normalize();C.set([p.x,p.y,p.z],i*3);T.set([t.x,t.y,t.z],i*3);
-  n0.copy(_Y).addScaledVector(t,-t.y).normalize();r0.crossVectors(t,n0).normalize();N0.set([n0.x,n0.y,n0.z],i*3);R0.set([r0.x,r0.y,r0.z],i*3);K[i]=clamp(F.curl(i*DS),0,1);
+  n0.copy(_Y).addScaledVector(t,-t.y).normalize();r0.crossVectors(t,n0).normalize();N0.set([n0.x,n0.y,n0.z],i*3);R0.set([r0.x,r0.y,r0.z],i*3);{const cu=F.curl(i*DS);K[i]=clamp(Math.abs(cu),0,1);KSG[i]=cu<0?-1:1;}
   ZW[i]=F.water?F.water(i*DS,p.y):0;ZC[i]=F.cave?F.cave(i*DS):0;GRV[i]=F.grav?F.grav(i*DS):1;EDG[i]=F.edge?F.edge(i*DS):0;}
  for(let i=0;i<NS;i++){const im=(i-1+NS)%NS,ip=(i+1)%NS;a.fromArray(T,ip*3).sub(b.fromArray(T,im*3)).multiplyScalar(1/(2*DS));gh[i]=a.dot(r0.fromArray(R0,i*3));}
  const W=40,bk=F.bank??1;
@@ -509,12 +537,12 @@ function buildTrack(def){
   const lf=liftAt(i*DS);if(lf){C[i*3]+=a.x*lf;C[i*3+1]+=a.y*lf;C[i*3+2]+=a.z*lf;}
   HW[i]=lerp(9,Math.PI*RT,K[i]);}
  for(let i=0;i<NS;i++){const im=(i-1+NS)%NS,ip=(i+1)%NS;a.fromArray(T,ip*3).sub(b.fromArray(T,im*3)).multiplyScalar(1/(2*DS));GEO[i]=a.dot(r0.fromArray(R,i*3));}
- Object.assign(tr,{L,NS,DS,sP,C,T,N,R,K,GEO,HW,ZW,ZC,GRV,EDG,PADS,JUMPS});
- buildTrackMesh(tr);initBoxes(tr);initProps(tr);def.env(tr);
+ Object.assign(tr,{L,NS,DS,sP,C,T,N,R,K,KSG,GEO,HW,ZW,ZC,GRV,EDG,PADS,JUMPS});
+ buildTrackMesh(tr);buildLanes(tr);initBoxes(tr);initProps(tr);def.env(tr);
  return tr;}
 function useTrack(i){i=clamp(i|0,0,TRACKS.length-1);G.track=i;const def=TRACKS[i];if(!def.rt)def.rt=buildTrack(def);const tr=def.rt;
  for(const d of TRACKS)if(d.rt)d.rt.group.visible=d.rt===tr;
- TR=tr;({L,NS,DS,sP,C,T,N,R,K,GEO,HW,ZW,ZC,GRV,EDG,PADS,JUMPS}=tr);B.boxes=tr.boxes;AMB.w=-1;buildMini();}
+ TR=tr;({L,NS,DS,sP,C,T,N,R,K,KSG,GEO,HW,ZW,ZC,GRV,EDG,PADS,JUMPS}=tr);G.laps=tr.F.laps||3;B.boxes=tr.boxes;AMB.w=-1;buildMini();}
 let _i=0,_j=0,_fr=0;
 function locate(s){let x=s/DS;x%=NS;if(x<0)x+=NS;_i=x|0;if(_i>=NS)_i=NS-1;_j=_i+1;if(_j>=NS)_j=0;_fr=x-_i;}
 function lerpArr(A,o){const a=_i*3,b=_j*3,f=_fr;return o.set(A[a]+(A[b]-A[a])*f,A[a+1]+(A[b+1]-A[a+1])*f,A[a+2]+(A[b+2]-A[a+2])*f);}
@@ -525,7 +553,7 @@ function surf(s,u,o=SF){locate(s);lerpArr(C,_C);lerpArr(T,o.t).normalize();lerpA
  // v2.3: just past a ramp's lip the road samples (0.5 m apart) blend the high lip into the low road, which lifted the car
  // for a frame. Take that blend back out so the road height is exact right at the lip.
  for(const j of JUMPS)if(s>j.lip-DS-0.01&&s<j.lip+DS+0.01){const e=_fr*liftAt(_j*DS)+(1-_fr)*liftAt(_i*DS)-liftAt(s);if(e)_C.addScaledVector(_N,-e);}
- const k=scl(K);o.k=k;o.hw=scl(HW);const kap=k/RT;let a,b,cs,sn;
+ const k=scl(K);o.k=k;o.hw=scl(HW);const kap=k*(KSG[_i]<0||KSG[_j]<0?-1:1)/RT;let a,b,cs,sn;
  if(kap<1e-5){a=u;b=0;cs=1;sn=0;}else{const th=kap*u;sn=Math.sin(th);cs=Math.cos(th);a=sn/kap;b=(1-cs)/kap;}
  o.p.copy(_C).addScaledVector(_R,a).addScaledVector(_N,b);
  o.n.copy(_N).multiplyScalar(cs).addScaledVector(_R,-sn);
@@ -535,13 +563,21 @@ const geoAt=s=>{locate(s);return scl(GEO);};
 const at=(A,s)=>{locate(s);return scl(A);};
 // side walls: where can the middle of a car be? (also the secret lane)
 const LIM={lo:-8,hi:8};
-function uLimits(s,hw){LIM.lo=-(hw-1.1);LIM.hi=hw-1.1;const A=TR.F.annex;if(A&&s>A.a0&&s<A.a1)LIM.lo=lerp(LIM.lo,A.lo,Math.min(smooth(A.a0,A.a0+A.door,s),1-smooth(A.a1-A.door,A.a1,s)));}
+function uLimits(s,hw){LIM.lo=-(hw-1.1);LIM.hi=hw-1.1;const A=TR.F.annex;if(A&&s>A.a0&&s<A.a1)LIM.lo=lerp(LIM.lo,A.lo,Math.min(smooth(A.a0,A.a0+A.door,s),1-smooth(A.a1-A.door,A.a1,s)));
+ // v2.6 shortcut lanes: the wall opens up on one side into a second road behind a rock divider
+ for(const ln of TR.F.lanes||[])if(s>ln.a0&&s<ln.a1){const e=Math.min(smooth(ln.a0,ln.a0+ln.door,s),1-smooth(ln.a1-ln.door,ln.a1,s));if(ln.side<0)LIM.lo=lerp(LIM.lo,-ln.out,e);else LIM.hi=lerp(LIM.hi,ln.out,e);}}
+// which shortcut lane (if any) is the car in? (past the divider)
+const laneAt=(s,u)=>{for(const ln of TR.F.lanes||[])if(s>ln.a0&&s<ln.a1&&u*ln.side>ln.dv0)return ln;return null;};
 const inAnnex=(s,u)=>{const A=TR.F.annex;return!!A&&s>A.a0+4&&s<A.a1-4&&u<A.dv0+0.4;};
 
 // ---------- track meshes ----------
 function mkMesh(Bf,mat,col){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Bf.p,3));if(col)g.setAttribute('color',new THREE.Float32BufferAttribute(Bf.c,3));if(Bf.uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(Bf.uv,2));g.computeVertexNormals();const me=new THREE.Mesh(g,mat);WG.add(me);return me;}
 const PV=(arr,v)=>arr.push(v.x,v.y,v.z);
 const quadB=(Bf,a,b,c,d,col)=>{PV(Bf.p,a);PV(Bf.p,b);PV(Bf.p,d);PV(Bf.p,a);PV(Bf.p,d);PV(Bf.p,c);if(col&&Bf.c)for(let k=0;k<6;k++)Bf.c.push(col.r,col.g,col.b);};
+let _supM=null;function SUPM(){if(_supM)return _supM;const cv=document.createElement('canvas');cv.width=256;cv.height=512;const x=cv.getContext('2d');x.scale(4,4);
+ x.fillStyle='rgba(255,190,40,.75)';x.fillRect(0,0,64,128);x.strokeStyle='#fff';x.lineWidth=8;x.lineJoin='round';
+ for(const y of [26,56,86,116]){x.beginPath();x.moveTo(8,y);x.lineTo(32,y-20);x.lineTo(56,y);x.stroke();}
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;_supM=new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide});return _supM;}
 let _padTex=null;function PADTEX(){if(_padTex)return _padTex;const cv=document.createElement('canvas');cv.width=256;cv.height=512;const x=cv.getContext('2d');x.scale(4,4);
  x.fillStyle='rgba(40,200,255,.55)';x.fillRect(0,0,64,128);x.strokeStyle='#fff';x.lineWidth=9;x.lineJoin='round';
  for(const y of [30,70,110]){x.beginPath();x.moveTo(10,y);x.lineTo(32,y-24);x.lineTo(54,y);x.stroke();}
@@ -553,14 +589,15 @@ function buildTrackMesh(tr){
  const UR=[-9,-8,-6,-4,-2,0,2,4,6,8,9];
  const rail={p:[],c:[]},wall={p:[],c:[]},bridge={p:[]};const road={p:[],c:[]},troad={p:[],c:[]},glass={p:[]},skirt={p:[],c:[]},glow={p:[]};
  const cA=new THREE.Color(),tmp=new THREE.Color();
- const ASP=new THREE.Color(coral?'#555b66':'#4a505c'),CAVE=new THREE.Color('#5a5866'),WH=new THREE.Color('#f3f3f0'),RD=new THREE.Color('#e5483b'),BK=new THREE.Color('#202226'),YE=new THREE.Color('#ffc933'),TUBE=new THREE.Color(coral?'#3f6f8c':'#5d6f8f'),CY=new THREE.Color('#6fe6ff'),SIDE=new THREE.Color(coral?'#8a8f99':'#6a7387'),BOT=new THREE.Color('#3c4352'),W1=new THREE.Color(coral?'#f6f1e6':'#f3f3f0'),W2=new THREE.Color(coral?'#22b3c4':'#e5483b'),WR=new THREE.Color('#5b4a3f');
+ const ASP=new THREE.Color(coral?'#555b66':'#4a505c'),CAVE=new THREE.Color('#5a5866'),WH=new THREE.Color('#f3f3f0'),RD=new THREE.Color('#e5483b'),BK=new THREE.Color('#202226'),YE=new THREE.Color('#ffc933'),TUBE=new THREE.Color(coral?'#3f6f8c':'#5d6f8f'),CY=new THREE.Color('#6fe6ff'),SIDE=new THREE.Color(coral?'#8a8f99':'#6a7387'),BOT=new THREE.Color('#3c4352'),W1=new THREE.Color(coral?'#f6f1e6':'#f3f3f0'),W2=new THREE.Color(coral?'#22b3c4':'#e5483b'),WR=new THREE.Color('#5b4a3f'),SANDR=new THREE.Color('#d9c48e'),OUT1=new THREE.Color('#4f5f86'),OUT2=new THREE.Color('#3d4b6e'),OUTS=new THREE.Color('#ffcf3a');
  const S=st.map(s=>{const k=clamp(curlAt(s),0,1),hw=lerp(9,Math.PI*RT,k);const rp=UR.map(u=>{surf(s,u);return{p:SF.p.clone(),n:SF.n.clone()};});
   let gl=null;if(hw>9.05){gl={L:[],R:[]};const G2=16;for(let g=0;g<=G2;g++){const u=9+(hw-9)*g/G2;surf(s,u);gl.R.push(SF.p.clone());surf(s,-u);gl.L.push(SF.p.clone());}}
-  return{s,k,rp,gl};});
+  return{s,k,rp,gl,out:outAt(s)};});
  const lines={p:[]},lampB=[];
  const down=(o,dep)=>o.p.clone().addScaledVector(o.n,-dep);
  const onRamp=mid=>{for(const j of JUMPS)if(mid>j.lip-j.ramp&&mid<j.lip)return true;return false;};
  for(let m=0;m<S.length;m++){const A=S[m],B=S[(m+1)%S.length];let sb=B.s;if(sb<A.s)sb+=L;const mid=(A.s+sb)/2;if(inGap(mid)){quadB(bridge,A.rp[0].p,A.rp[UR.length-1].p,B.rp[0].p,B.rp[UR.length-1].p);continue;}
+  if(inSoft(mid)){if(A.rp[5].p.y<-4&&B.rp[5].p.y<-4)for(let q=0;q<UR.length-1;q++)quadB(road,A.rp[q].p,A.rp[q+1].p,B.rp[q].p,B.rp[q+1].p,tmp.copy(SANDR).multiplyScalar(0.92+rand()*0.12));continue;}
   const tube=A.k>0.3,cave=at(ZC,mid)>0.5,grid=mid<4||mid>L-0.01,ramp=onRamp(mid);
   if(!grid&&!ramp){const lp=(s0,u)=>{surf(s0,u);return SF.p.clone().addScaledVector(SF.n,0.035);};
    const seg=(u0,u1)=>quadB(lines,lp(A.s,u0),lp(A.s,u1),lp(sb,u0),lp(sb,u1));
@@ -575,16 +612,19 @@ function buildTrackMesh(tr){
    if(tube&&(q===0||q===UR.length-2))col=(m%2)?WH:CY;
    quadB(tube?troad:road,A.rp[q].p,A.rp[q+1].p,B.rp[q].p,B.rp[q+1].p,tmp.copy(col));
   }
-  if(A.gl&&B.gl){for(let g=0;g<A.gl.R.length-1;g++){quadB(glass,A.gl.R[g],A.gl.R[g+1],B.gl.R[g],B.gl.R[g+1]);quadB(glass,A.gl.L[g+1],A.gl.L[g],B.gl.L[g+1],B.gl.L[g]);}}
+  if(A.gl&&B.gl){if(A.out||B.out){// outside of a filled pipe: the whole way round is solid road
+    for(let g=0;g<A.gl.R.length-1;g++){const col=g===8?OUTS:((g+(m>>1))%2?OUT1:OUT2);quadB(troad,A.gl.R[g],A.gl.R[g+1],B.gl.R[g],B.gl.R[g+1],col);quadB(troad,A.gl.L[g+1],A.gl.L[g],B.gl.L[g+1],B.gl.L[g],col);}}
+   else for(let g=0;g<A.gl.R.length-1;g++){quadB(glass,A.gl.R[g],A.gl.R[g+1],B.gl.R[g],B.gl.R[g+1]);quadB(glass,A.gl.L[g+1],A.gl.L[g],B.gl.L[g+1],B.gl.L[g]);}}
   if(A.k<0.02&&B.k<0.02){const D=1.4,aL=A.rp[0],aR=A.rp[UR.length-1],bL=B.rp[0],bR=B.rp[UR.length-1];
    quadB(skirt,down(aL,D),aL.p,down(bL,D),bL.p,SIDE);quadB(skirt,aR.p,down(aR,D),bR.p,down(bR,D),SIDE);
    quadB(skirt,down(aR,D),down(aL,D),down(bR,D),down(bL,D),BOT);
-   const up=(o,h)=>o.p.clone().addScaledVector(o.n,h),wl=at(EDG,mid)>0.5,AX=F.annex,noL=AX&&mid>AX.a0-1&&mid<AX.a1+1;
+   const up=(o,h)=>o.p.clone().addScaledVector(o.n,h),wl=at(EDG,mid)>0.5,AX=F.annex;let noL=AX&&mid>AX.a0-1&&mid<AX.a1+1,noR=false;
+   for(const ln of F.lanes||[])if(mid>ln.a0-1&&mid<ln.a1+1){if(ln.side<0)noL=true;else noR=true;}
    const Bf=wl?wall:rail,hh=wl?(cave?0.7:1.0):1.1,rc=wl?(cave?WR:(m%2)?W1:W2):(m%2)?WH:RD;
-   if(!noL)quadB(Bf,aL.p,up(aL,hh),bL.p,up(bL,hh),rc);quadB(Bf,up(aR,hh),aR.p,up(bR,hh),bR.p,rc);
+   if(!noL)quadB(Bf,aL.p,up(aL,hh),bL.p,up(bL,hh),rc);if(!noR)quadB(Bf,up(aR,hh),aR.p,up(bR,hh),bR.p,rc);
    if(!cave){quadB(glow,down(aL,.42),down(aL,.18),down(bL,.42),down(bL,.18));quadB(glow,down(aR,.18),down(aR,.42),down(bR,.18),down(bR,.42));}}
  }
- for(let s0=20,k=0;s0<L-10;s0+=38,k++){if(curlAt(s0)>0.02||nearJump(s0)||at(ZC,s0)>0.05)continue;const sd=(k%2)?1:-1;surf(s0,sd*9.25);const p0=SF.p.clone(),up=SF.n.clone();surf(s0,0);
+ for(let s0=20,k=0;s0<L-10;s0+=38,k++){if(curlAt(s0)>0.02||nearJump(s0)||at(ZC,s0)>0.05||at(ZW,s0)>0.3||(F.lanes||[]).some(ln=>s0>ln.a0-6&&s0<ln.a1+6)||(F.noLamps&&F.noLamps(s0)))continue;const sd=(k%2)?1:-1;surf(s0,sd*9.25);const p0=SF.p.clone(),up=SF.n.clone();surf(s0,0);
   const inw=SF.p.clone().sub(p0);inw.addScaledVector(up,-inw.dot(up)).normalize();const fw=new V3().crossVectors(inw,up);lampB.push(new THREE.Matrix4().makeBasis(inw,up,fw).setPosition(p0));}
  // gap end caps
  for(const j of JUMPS)for(const gs of [j.g0,j.g1]){const m=S.findIndex(x=>Math.abs(x.s-gs)<1e-6);if(m<0)continue;const A=S[m];const aL=A.rp[0],aR=A.rp[UR.length-1];quadB(skirt,aL.p,aR.p,down(aL,1.4),down(aR,1.4),SIDE);}
@@ -604,7 +644,7 @@ function buildTrackMesh(tr){
  // tube ribs
  {const ribG=new THREE.TorusGeometry(RT+0.06,0.2,5,40),ribM=new THREE.MeshBasicMaterial({color:coral?'#bff6ff':'#8ff0ff'});
   const nn=new V3(),rr=new V3(),zz=new V3(),list=[];
-  for(let s=0;s<L;s+=12){locate(s);if(scl(K)<0.995)continue;lerpArr(C,_C);lerpArr(N,nn).normalize();lerpArr(R,rr).normalize();zz.crossVectors(rr,nn);list.push(new THREE.Matrix4().makeBasis(rr,nn,zz).setPosition(_C.clone().addScaledVector(nn,RT)));}
+  for(let s=0;s<L;s+=12){locate(s);if(scl(K)<0.995||KSG[_i]<0)continue;lerpArr(C,_C);lerpArr(N,nn).normalize();lerpArr(R,rr).normalize();zz.crossVectors(rr,nn);list.push(new THREE.Matrix4().makeBasis(rr,nn,zz).setPosition(_C.clone().addScaledVector(nn,RT)));}
   if(list.length){const im=new THREE.InstancedMesh(ribG,ribM,list.length);list.forEach((m,i)=>im.setMatrixAt(i,m));im.frustumCulled=false;WG.add(im);}}
  // boost pads + boost rings
  const padM=new THREE.MeshBasicMaterial({map:PADTEX(),transparent:true,depthWrite:false,side:THREE.DoubleSide});
@@ -614,13 +654,13 @@ function buildTrackMesh(tr){
   for(const pw of (tr.F.puddles||[])){surf(pw.s,pw.u);const bas=new THREE.Matrix4().makeBasis(SF.r,SF.t,SF.n);
    const me=new THREE.Mesh(new THREE.CircleGeometry(pw.r,32),wM);me.scale.set(1.25,1,1);me.position.copy(SF.p).addScaledVector(SF.n,0.035);me.quaternion.setFromRotationMatrix(bas);me.renderOrder=1;WG.add(me);
    const fo=new THREE.Mesh(new THREE.RingGeometry(pw.r*0.96,pw.r*1.06,32),fM);fo.scale.set(1.25,1,1);fo.position.copy(SF.p).addScaledVector(SF.n,0.04);fo.quaternion.setFromRotationMatrix(bas);fo.renderOrder=2;WG.add(fo);}}
- for(const pd of PADS){surf(pd.s,pd.u);const me=new THREE.Mesh(new THREE.PlaneGeometry(4.6,6),padM);me.position.copy(SF.p).addScaledVector(SF.n,0.04);mt.makeBasis(SF.r,SF.t,SF.n);me.quaternion.setFromRotationMatrix(mt);me.renderOrder=1;WG.add(me);
+ for(const pd of PADS){surf(pd.s,pd.u);const me=new THREE.Mesh(pd.sup?new THREE.PlaneGeometry(7.5,9):new THREE.PlaneGeometry(4.6,6),pd.sup?SUPM():padM);me.position.copy(SF.p).addScaledVector(SF.n,0.04);mt.makeBasis(SF.r,SF.t,SF.n);me.quaternion.setFromRotationMatrix(mt);me.renderOrder=1;WG.add(me);
   if(pd.ring){const h=new THREE.Group();h.add(new THREE.Mesh(hoopG,hoopM));const d=new THREE.Mesh(new THREE.CircleGeometry(2.6,24),hoopM2);d.renderOrder=3;h.add(d);h.position.copy(SF.p).addScaledVector(SF.n,2.5);mt.makeBasis(SF.r,SF.n,SF.t);h.quaternion.setFromRotationMatrix(mt);WG.add(h);tr.hoops.push(h);}}
  // start gantry
  surf(0,0);const n0=SF.n.clone(),r0=SF.r.clone(),p0=SF.p.clone();
  const pil=M('#e9edf2'),gx=new THREE.Group();
  const bc=document.createElement('canvas');bc.width=2048;bc.height=256;const bx=bc.getContext('2d');bx.scale(4,4);
- bx.fillStyle=coral?'#12a5b8':'#ef4e2c';bx.fillRect(0,0,512,64);bx.fillStyle='#fff';bx.font='bold 44px Fredoka, Nunito, sans-serif';bx.textAlign='center';bx.textBaseline='middle';bx.fillText('CRASHERS  ·  '+tr.def.name.toUpperCase(),256,34);
+ bx.fillStyle=tr.def.banner||(coral?'#12a5b8':'#ef4e2c');bx.fillRect(0,0,512,64);bx.fillStyle='#fff';bx.font='bold 44px Fredoka, Nunito, sans-serif';bx.textAlign='center';bx.textBaseline='middle';bx.fillText('CRASHERS  ·  '+tr.def.name.toUpperCase(),256,34);
  const bt=new THREE.CanvasTexture(bc);bt.colorSpace=THREE.SRGBColorSpace;
  for(const sx of [-11,11]){const pm=new THREE.Mesh(new THREE.BoxGeometry(1,8.5,1),pil);pm.position.set(sx,4.25,0);pm.castShadow=true;gx.add(pm);}
  const ban=new THREE.Mesh(new THREE.BoxGeometry(23,2.2,0.6),[pil,pil,pil,pil,new THREE.MeshBasicMaterial({map:bt}),new THREE.MeshBasicMaterial({map:bt})]);ban.position.y=8;ban.castShadow=true;gx.add(ban);
@@ -629,6 +669,51 @@ function buildTrackMesh(tr){
  {const bar=new THREE.Mesh(new THREE.BoxGeometry(6.6,1.6,0.5),M('#1c1f26'));bar.position.set(0,6.2,0.1);gx.add(bar);}
  gx.position.copy(p0);mt.makeBasis(r0,n0,r0.clone().cross(n0));gx.quaternion.setFromRotationMatrix(mt);WG.add(gx);
 }
+// ---------- v2.6 shortcut lanes ----------
+// A shortcut is a second road on the inside of a bend, behind a rock divider. Crates block its mouth:
+// only a car that is boosting (Boost item, boost pad or drift turbo) smashes through. Then it stays open a few seconds.
+const crateG=new THREE.BoxGeometry(1.7,1.7,1.7);
+let _crateM=null;function CRATEM(){if(_crateM)return _crateM;const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');
+ x.fillStyle='#d98a2b';x.fillRect(0,0,128,128);x.fillStyle='#b86d1c';for(let k=0;k<4;k++)x.fillRect(0,k*32+14,128,4);x.strokeStyle='#ffd34a';x.lineWidth=12;x.strokeRect(6,6,116,116);
+ x.beginPath();x.moveTo(10,10);x.lineTo(118,118);x.moveTo(118,10);x.lineTo(10,118);x.stroke();
+ x.fillStyle='#2b2f3a';x.font='bold 34px Fredoka, Nunito, sans-serif';x.textAlign='center';x.textBaseline='middle';
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;_crateM=M('#ffffff',{map:t,roughness:.8});return _crateM;}
+function buildLanes(tr){const F=tr.F;tr.lanes=F.lanes||[];if(!tr.lanes.length)return;
+ const floor={p:[],c:[]},rock={p:[],c:[]},side={p:[],c:[]},FC=new THREE.Color('#c79a3e'),FC2=new THREE.Color('#b88a34'),RC=new THREE.Color(F.laneRock||'#8d8578'),RC2=new THREE.Color(F.laneRock2||'#6f685e'),SK=new THREE.Color('#5b5f6a'),tc=new THREE.Color();
+ const P=(s,u,h=0)=>{surf(s,u);return SF.p.clone().addScaledVector(SF.n,h);};
+ for(const ln of tr.lanes){ln.open=0;const sd=ln.side;
+  // the floor of the shortcut, from the road edge out to where the wall is
+  const ext=s=>{uLimits(s,9);return sd<0?Math.max(9,-LIM.lo+1.1):Math.max(9,LIM.hi+1.1);};
+  for(let s=ln.a0,k=0;s<ln.a1-0.01;s+=2,k++){const s2=Math.min(ln.a1,s+2),e1=ext(s),e2=ext(s2);if(e1<9.2&&e2<9.2)continue;
+   quadB(floor,P(s,sd*9,0.01),P(s,sd*e1,0.01),P(s2,sd*9,0.01),P(s2,sd*e2,0.01),tc.copy(k%2?FC:FC2));
+   const a=P(s,sd*e1),b=P(s2,sd*e2);quadB(side,a,a.clone().addScaledVector(SF.n,1.1),b,b.clone().addScaledVector(SF.n,1.1),tc.copy(k%2?RC:RC2)); // low outer wall
+   quadB(side,a,P(s,sd*e1,-1.4),b,P(s2,sd*e2,-1.4),SK);}
+  // the rock divider (tapered at both ends)
+  const dA=ln.a0+ln.door-4,dB=ln.a1-ln.door+4;let pv=null;const mid=(ln.dv0+ln.dv1)/2,hw0=(ln.dv1-ln.dv0)/2;
+  for(let s=dA;s<=dB+0.01;s+=2.5){const e=Math.min(smooth(dA,dA+5,s),1-smooth(dB-5,dB,s)),hw=0.2+hw0*e,ht=0.6+2.6*e;const cur=[];
+   for(const [u,h] of [[mid+hw,0],[mid+hw*0.8,ht],[mid-hw*0.8,ht],[mid-hw,0]]){cur.push(P(s,sd*u,h+(h?(hash2(s*3,u)-.5)*0.5:0)));}
+   if(pv)for(let j=0;j<3;j++){tc.copy(RC).lerp(RC2,hash2(s,j));quadB(rock,pv[j],pv[j+1],cur[j],cur[j+1],tc);}else quadB(rock,cur[0],cur[1],cur[3],cur[2],RC);pv=cur;}
+  if(pv)quadB(rock,pv[0],pv[1],pv[3],pv[2],RC);
+  // crates across the mouth
+  const list=[];ln.crates=[];for(let r=0;r<2;r++)for(let u=ln.dv0-0.6+0.85;u<ln.out-0.4;u+=1.75){surf(ln.gate+r*1.8,sd*u);const m=new THREE.Matrix4().makeBasis(SF.r,SF.n,SF.t.clone().negate()).setPosition(SF.p.clone().addScaledVector(SF.n,0.85+r*0));list.push(m);ln.crates.push({m,p:SF.p.clone().addScaledVector(SF.n,1),n:SF.n.clone()});}
+  for(let u=ln.dv0+0.4;u<ln.out-1.2;u+=3.5){surf(ln.gate+0.9,sd*u);list.push(new THREE.Matrix4().makeBasis(SF.r,SF.n,SF.t.clone().negate()).setPosition(SF.p.clone().addScaledVector(SF.n,2.55)));ln.crates.push({m:list[list.length-1]});}
+  const im=new THREE.InstancedMesh(crateG,CRATEM(),list.length);list.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=true;im.frustumCulled=false;WG.add(im);ln.im=im;
+  // a sign: SHORTCUT, boost to smash
+  surf(ln.gate-6,sd*(ln.out+1.6));{const g=new THREE.Group(),pm=M('#3a3f4a');const po=new THREE.Mesh(new THREE.BoxGeometry(0.3,4.4,0.3),pm);po.position.y=2.2;g.add(po);
+   const b=new THREE.Mesh(new THREE.BoxGeometry(4.6,1.6,0.2),[pm,pm,pm,pm,new THREE.MeshBasicMaterial({map:signTex('SHORTCUT ⇢','#e0573f','#fff',512,160)}),pm]);b.position.y=4.2;g.add(b);
+   const b2=new THREE.Mesh(new THREE.BoxGeometry(4.6,0.9,0.2),[pm,pm,pm,pm,new THREE.MeshBasicMaterial({map:signTex('BOOST TO SMASH','#2f6df0','#fff',512,100)}),pm]);b2.position.y=3.0;g.add(b2);
+   const fwd=SF.t.clone().negate(),X=new V3().crossVectors(SF.n,fwd).normalize();g.position.copy(SF.p);g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,SF.n,fwd));WG.add(g);}}
+ const fm=mkMesh(floor,M('#ffffff',{vertexColors:true,roughness:.85,side:THREE.DoubleSide}),true);fm.receiveShadow=true;
+ const rm=mkMesh(rock,M('#ffffff',{vertexColors:true,roughness:1,side:THREE.DoubleSide,flatShading:true}),true);rm.castShadow=true;rm.receiveShadow=true;
+ mkMesh(side,M('#ffffff',{vertexColors:true,roughness:.9,side:THREE.DoubleSide}),true);
+ {const am=new THREE.MeshBasicMaterial({map:PADTEX(),transparent:true,depthWrite:false,side:THREE.DoubleSide}),mt=new THREE.Matrix4();
+  for(const ln of tr.lanes){const uc=ln.side*(ln.dv1+ln.out)/2;for(let s=ln.a0+ln.door+4;s<ln.a1-ln.door-2;s+=12){surf(s,uc);const me=new THREE.Mesh(new THREE.PlaneGeometry(4,5.2),am);me.position.copy(SF.p).addScaledVector(SF.n,0.05);mt.makeBasis(SF.r,SF.t,SF.n);me.quaternion.setFromRotationMatrix(mt);me.renderOrder=1;WG.add(me);}}}}
+const _z4=new THREE.Matrix4().makeScale(0.0001,0.0001,0.0001);
+function smashGate(ln,c){ln.open=6;for(let i=0;i<ln.crates.length;i++)ln.im.setMatrixAt(i,_z4);ln.im.instanceMatrix.needsUpdate=true;
+ if(nearPlayer(ln.gate)){for(const cr of ln.crates)if(cr.p)burst(cr.p,6,BOXC,false,true);G.shake=Math.max(G.shake,0.35);SFX.cone();}
+ if(c.isPlayer){showMsg('SHORTCUT!',1.4);SFX.secret();rumble(0.7,0.5,220);G.stats.secret=(G.stats.secret||0)+1;}}
+function lanesTick(dt){for(const ln of TR.lanes||[]){if(ln.open>0){ln.open-=dt;if(ln.open<=0){ln.open=0;ln.crates.forEach((cr,i)=>ln.im.setMatrixAt(i,cr.m));ln.im.instanceMatrix.needsUpdate=true;}}}}
+function resetLanes(){for(const ln of TR.lanes||[]){ln.open=0;ln.crates.forEach((cr,i)=>ln.im.setMatrixAt(i,cr.m));ln.im.instanceMatrix.needsUpdate=true;}}
 
 // ---------- world ----------
 function jitter(geo,amt){const p=geo.attributes.position,map=new Map();for(let i=0;i<p.count;i++){const k=Math.round(p.getX(i)*50)+','+Math.round(p.getY(i)*50)+','+Math.round(p.getZ(i)*50);let o=map.get(k);if(!o){o=[(rand()-.5)*amt,(rand()-.5)*amt,(rand()-.5)*amt];map.set(k,o);}p.setXYZ(i,p.getX(i)+o[0],p.getY(i)+o[1],p.getZ(i)+o[2]);}geo.computeVertexNormals();return geo;}
@@ -908,6 +993,188 @@ function envCoral(tr){
    tr.falls=tr.falls||[];tr.falls.push([sa,sb]);}
   tr.tick.push((dt,tw)=>{wt.offset.y=tw*0.9;if(G.state==='drive'&&AMB.cc>0.5)for(const [sa,sb] of tr.falls){surf(sa+Math.random()*(sb-sa),-9.6+(Math.random()-.5));_wp.copy(SF.p).addScaledVector(SF.n,0.3);smoke.spawn(_wp,(Math.random()-.5)*3,1.5+Math.random()*2,(Math.random()-.5)*3,BUBC,0.8,0.7,2,0.3);}});
  }
+}
+// ---------- world: Three Worlds (land, sea, sky) ----------
+// One island with a granite mountain, the sea all around it, and a road that climbs into the clouds.
+// The ground is a height map (a grid of heights). Near the road it is pressed flat to the road, inside
+// tunnels it is kept above the roof, and under tubes and bridges it is kept below.
+function caveRock(tr,s0,s1,RC,RC2,list){
+ // an arch of rough rock over the road from s0 to s1 (it widens where a shortcut lane opens)
+ const rock={p:[],c:[]},n=14,sts=[],tc=new THREE.Color();
+ for(let s=s0-5,k=0;s<=s1+5.01;s+=2.5,k++){uLimits(s,9);const uL=Math.min(-10.4,LIM.lo-2.5),uR=Math.max(10.4,LIM.hi+2.5),cu=(uL+uR)/2,hw=(uR-uL)/2,H=12.2+Math.max(0,hw-10.4)*0.3;const row=[];
+  for(let j=0;j<=n;j++){const th=Math.PI*j/n,e=(j===0||j===n)?0:1;const u=cu+hw*Math.cos(th)+(hash2(k*7+1,j*13)-.5)*1.5*e,hh=H*Math.pow(Math.sin(th),0.7)+(hash2(k*5+3,j*11+7)-.5)*1.9*e-(e?0:0.8);surf(s,u);row.push(SF.p.clone().addScaledVector(SF.n,hh));}
+  sts.push({s,row,uL,cu,hw,H});}
+ for(let k=0;k<sts.length-1;k++)for(let j=0;j<n;j++){tc.copy(RC).lerp(RC2,hash2(k*3,j*5)).multiplyScalar(0.85+0.3*Math.sin(j/n*Math.PI));quadB(rock,sts[k].row[j],sts[k].row[j+1],sts[k+1].row[j],sts[k+1].row[j+1],tc);}
+ // stone portals at both ends
+ const frame=(st,dir)=>{const LC=new THREE.Color('#d9d2c2'),LC2=new THREE.Color('#bdb5a4');surf(st.s,st.cu);const cen=SF.p.clone().addScaledVector(SF.n,2),tt=SF.t.clone().multiplyScalar(dir*-2.2);
+  const R1=st.row.map(p=>p.clone().add(tt)),sc=p=>p.clone().sub(cen).multiplyScalar(1.22).add(cen),R2=R1.map(sc);R2[0].copy(R1[0]).addScaledVector(SF.r,2.6);R2[n].copy(R1[n]).addScaledVector(SF.r,-2.6);
+  for(let j=0;j<n;j++){quadB(rock,R1[j],R1[j+1],R2[j],R2[j+1],j%2?LC:LC2);quadB(rock,R2[j],R2[j+1],sc(st.row[j]),sc(st.row[j+1]),LC2);quadB(rock,R1[j],R1[j+1],st.row[j],st.row[j+1],RC);}};
+ frame(sts[0],1);frame(sts[sts.length-1],-1);
+ const rm=mkMesh(rock,M('#ffffff',{vertexColors:true,roughness:1,side:THREE.DoubleSide}),true);rm.receiveShadow=true;rm.castShadow=true;
+ if(list)for(const st of sts)list.push(st);
+ return sts;}
+function envWorlds(tr){
+ pines=[];rounds=[];
+ const F=tr.F,[c0,c1]=F.caveR,[u0,u1]=F.caveU,J=JUMPS[0];
+ const isCliff=s=>s>sP[34]+10&&s<sP[38]+8;
+ // --- the island ---
+ const BL=[[-130,20,95,135],[-25,60,95,85],[60,-65,100,140],[-60,-95,120,80],[150,-25,80,65],[255,-30,88,128]];
+ const natural=(x,z)=>{let f=0;for(const b of BL){const dx=(x-b[0])/b[2],dz=(z-b[1])/b[3];f=Math.max(f,1-(dx*dx+dz*dz));}
+  const n=vnoise(x*0.012,z*0.012)*0.6+vnoise(x*0.04+9,z*0.04+3)*0.4;
+  let h=lerp(-56+n*8,4+n*6,smooth(0.0,0.22,f+(n-.5)*0.12));
+  const mx=(x-60)/62,mz=(z+65)/92;h+=150*Math.exp(-(mx*mx+mz*mz))*(0.8+n*0.4);
+  const m2x=(x-20)/45,m2z=(z+150)/40;h+=55*Math.exp(-(m2x*m2x+m2z*m2z));
+  const hx=(x+120)/60,hz=(z+40)/50;h+=14*Math.exp(-(hx*hx+hz*hz))*n;
+  return h;};
+ const smp=[];for(let i=0;i<NS;i+=8){const s=i*DS,x=C[i*3],y=C[i*3+1],z=C[i*3+2];
+  smp.push({s,x,y,z,k:K[i],out:KSG[i]<0,zc:ZC[i],zw:ZW[i],rx:R[i*3],ry:R[i*3+1],rz:R[i*3+2],cliff:isCliff(s),air:y>40||(s>J.lip-30&&s<J.g1),br:natural(x,z)<y-6});}
+ const grd=smp.filter(q=>!q.air);
+ const NR={d:0,q:null};
+ const near=(x,z,list=grd)=>{let b=null,bd=1e18;for(let i=0;i<list.length;i++){const q=list[i],dx=q.x-x,dz=q.z-z,d=dx*dx+dz*dz;if(d<bd){bd=d;b=q;}}NR.d=Math.sqrt(bd);NR.q=b;return NR;};
+ const hAt=(x,z)=>{let h=natural(x,z);const nr=near(x,z),q=nr.q,d=nr.d;
+  if(q.zc>0.3)return Math.max(h,q.y+17-smooth(30,62,d)*60);
+  if(q.k>0.5){const t=q.out?q.y-2*RT-2.5:q.y-2.6;return h>t?lerp(t,h,smooth(12,30,d)):h;}
+  if(q.cliff)return Math.min(h,lerp(q.y-0.6,h,smooth(9,24,d)));
+  if(q.br)return Math.min(h,lerp(q.y-10,h,smooth(10,40,d)));
+  const u=clamp((x-q.x)*q.rx+(z-q.z)*q.rz,-9.5,9.5);let lw=9.5;for(const ln of F.lanes||[])if(q.s>ln.a0&&q.s<ln.a1)lw=ln.out+1;
+  if(d<lw+1)return q.y+u*q.ry-0.5;return lerp(q.y+u*q.ry-0.5,h,smooth(lw+1,lw+32,d));};
+ tr.hAt=hAt;
+ // the holes where the tunnels go into the hill (the ground shader throws away bits inside them)
+ const chains=[];for(const [a,b] of [[c0,c1],[u0,u1]]){const cp=[];for(let s=a-4;s<b+4.1;s+=(b-a+8)/30){uLimits(s,9);const w=Math.max(LIM.hi,-LIM.lo);surf(s,(LIM.lo+LIM.hi)/2);cp.push([SF.p.clone().addScaledVector(SF.n,2.6),w>10?w+3.5:10.6]);}chains.push(cp);}
+ {const X0=-420,X1=440,Z0=-460,Z1=470,cs=6.6,nx=Math.ceil((X1-X0)/cs),nz=Math.ceil((Z1-Z0)/cs),H=new Float32Array((nx+1)*(nz+1));
+  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)H[j*(nx+1)+i]=hAt(X0+i*cs,Z0+j*cs);
+  const P=[],Cl=[],c=new THREE.Color(),SAND=new THREE.Color('#f1e0b0'),SEA=new THREE.Color('#cdbf94'),DEEP=new THREE.Color('#5f8088'),GR1=new THREE.Color('#84c95e'),GR2=new THREE.Color('#69b352'),RK=new THREE.Color('#8d9098'),RK2=new THREE.Color('#77787f'),SNOW=new THREE.Color('#f6fbff');
+  const tri=(ax,ay,az,bx,by,bz,cx,cy,cz)=>{P.push(ax,ay,az,bx,by,bz,cx,cy,cz);const h=(ay+by+cy)/3,ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az,nxx=uy*vz-uz*vy,nyy=uz*vx-ux*vz,nzz=ux*vy-uy*vx,sl=1-Math.abs(nyy)/Math.hypot(nxx,nyy,nzz),r=hash2(ax*3.1,az*2.7);
+   if(h<-1.2)c.copy(SEA).lerp(DEEP,smooth(-3,-40,h));else if(h<2.6)c.copy(SAND);else if(h>105+r*18)c.copy(SNOW);else if(sl>0.22||h>60)c.copy(RK).lerp(RK2,r);else c.copy(GR1).lerp(GR2,r);
+   c.multiplyScalar(0.94+r*0.1);for(let k=0;k<3;k++)Cl.push(c.r,c.g,c.b);};
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=X0+i*cs,z=Z0+j*cs,a=H[j*(nx+1)+i],b=H[j*(nx+1)+i+1],d=H[(j+1)*(nx+1)+i],e=H[(j+1)*(nx+1)+i+1];
+   if((i+j)&1){tri(x,a,z,x,d,z+cs,x+cs,b,z);tri(x+cs,b,z,x,d,z+cs,x+cs,e,z+cs);}else{tri(x,a,z,x,d,z+cs,x+cs,e,z+cs);tri(x,a,z,x+cs,e,z+cs,x+cs,b,z);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cl,3));g.computeVertexNormals();
+  const mat=M('#ffffff',{vertexColors:true,roughness:.95});
+  const pts=[],rad=[],seg=[];for(const ch of chains){ch.forEach((p,k)=>{pts.push(p[0]);rad.push(p[1]);seg.push(k<ch.length-1?1:0);});}
+  const bbs=chains.map(ch=>{const b=new THREE.Sphere().setFromPoints(ch.map(p=>p[0]));b.radius+=16;return new THREE.Vector4(b.center.x,b.center.y,b.center.z,b.radius);});
+  mat.onBeforeCompile=sh=>{sh.uniforms.capP={value:pts};sh.uniforms.capR={value:rad};sh.uniforms.capS={value:seg};sh.uniforms.capB={value:bbs};
+   sh.vertexShader='varying vec3 vWp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
+   sh.fragmentShader='varying vec3 vWp;uniform vec3 capP['+pts.length+'];uniform float capR['+pts.length+'];uniform float capS['+pts.length+'];uniform vec4 capB['+bbs.length+'];\n'+sh.fragmentShader.replace('void main() {','void main() {\nbool nb=false;for(int b=0;b<'+bbs.length+';b++)if(distance(vWp,capB[b].xyz)<capB[b].w)nb=true;\nif(nb){for(int i=0;i<'+(pts.length-1)+';i++){if(capS[i]<0.5)continue;vec3 pa=vWp-capP[i],ba=capP[i+1]-capP[i];float hh=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);if(length(pa-ba*hh)<capR[i])discard;}}');};
+  const me=new THREE.Mesh(g,mat);me.receiveShadow=true;WG.add(me);
+  const deep=new THREE.Mesh(new THREE.CircleGeometry(4200,40).rotateX(-Math.PI/2),M('#3f6b78',{roughness:1}));deep.position.y=-60;WG.add(deep);}
+ // the sea
+ {const seaM=new THREE.MeshStandardMaterial({color:'#27b3d6',transparent:true,opacity:.8,roughness:.14,metalness:.15,side:THREE.DoubleSide,depthWrite:false,emissive:'#0a5f86',emissiveIntensity:.35});
+  const sea=new THREE.Mesh(new THREE.CircleGeometry(4200,48).rotateX(-Math.PI/2),seaM);sea.position.y=0;sea.renderOrder=1;WG.add(sea);}
+ const land=smp.filter(q=>!q.air&&q.zw<0.3);
+ const scat=(test,n,list=land,tries=40)=>{const o=[];for(let k=0,t=0;k<n&&t<n*tries;t++){const q=list[(rand()*list.length)|0],a=rand()*6.283,d=13+rand()*rand()*85,x=q.x+Math.cos(a)*d,z=q.z+Math.sin(a)*d;const nr=near(x,z);if(nr.d<12.5)continue;if(nr.q.zc>0.3&&nr.d<40)continue;const y=hAt(x,z);if(!test(q,y,nr.d,x,z))continue;o.push({x,y,z,d:nr.d});k++;}return o;};
+ // --- land: palms on the sand, trees on the hills, rocks, flowers ---
+ {const leaf=k=>part(new THREE.ConeGeometry(0.55,3.4,4).scale(1,1,0.28),k%2?'#3fa557':'#5cbd63',1.5,5.6,0,0,k*0.9,-Math.PI/2-0.42);
+  const pg=[part(new THREE.CylinderGeometry(0.2,0.3,2.2,6),'#a8794d',0,1.1,0),part(new THREE.CylinderGeometry(0.17,0.2,2.2,6),'#b98a59',0.12,3.2,0,0,0,-0.1),part(new THREE.CylinderGeometry(0.13,0.17,1.6,6),'#b98a59',0.3,4.9,0,0,0,-0.16)];
+  for(let k=0;k<7;k++)pg.push(leaf(k));const palmG=mergeG(pg);
+  inst(palmG,vcM,scat((q,y)=>y>1.4&&y<9,110).map(p=>({...p,ry:rand()*6,s:0.9+rand()*0.6,rz:(rand()-.5)*0.16})),true);
+  const rockG=jitter(new THREE.IcosahedronGeometry(1,1),0.35);
+  const rk=scat((q,y)=>y>-1,120).map(p=>({...p,y:p.y-0.3,ry:rand()*6,sx:0.8+rand()*2.6,sy:0.6+rand()*1.6,sz:0.8+rand()*2.4}));inst(rockG,M('#8a8c93',{roughness:.95}),rk,true);
+  for(const p of scat((q,y)=>y>9&&y<75,170))(rand()<0.7?pines:rounds).push([p.x,p.y-0.2,p.z,0.8+rand()*0.8]);
+  for(let k=0,t=0;k<160&&t<4000;t++){const x=-30+rand()*180,z=-210+rand()*260;const nr=near(x,z);if(nr.d<16)continue;const y=hAt(x,z);if(y<10||y>85)continue;pines.push([x,y-0.2,z,1.0+rand()*1.0]);k++;}
+  const bush=scat((q,y)=>y>3&&y<40,110).map(p=>({...p,y:p.y+0.3,s:0.7+rand()*0.9,sy:0.5+rand()*0.4,ry:rand()*6}));inst(new THREE.IcosahedronGeometry(1,0),M('#58ad4e',{roughness:1}),bush,true);
+  const flw=scat((q,y)=>y>3&&y<30,170).map(p=>({...p,y:p.y+0.25,s:0.22+rand()*0.16,c:['#ffd84a','#ff7ab6','#ffffff','#ff8f3f'][(rand()*4)|0]}));inst(new THREE.IcosahedronGeometry(1,0),new THREE.MeshBasicMaterial(),flw);
+ }
+ // houses near the start + a grandstand full of fans
+ {const roofs=['#e0573f','#2f9ebf','#f0a93a','#7b4fd6'];
+  const hg=roofs.map(rc=>mergeG([part(new THREE.BoxGeometry(5,3.2,5),'#fbf3e2',0,1.6,0),part(new THREE.CylinderGeometry(0.01,4.1,2.4,4),rc,0,4.4,0,0,Math.PI/4),part(new THREE.BoxGeometry(1,1.9,0.12),'#7a5236',0,0.95,2.52),part(new THREE.BoxGeometry(1,0.9,0.12),'#6fd0ee',1.6,1.9,2.52),part(new THREE.BoxGeometry(1,0.9,0.12),'#6fd0ee',-1.6,1.9,2.52)]));
+  const lists=roofs.map(()=>[]);let k=0;
+  for(const [s,u] of [[sP[0]+30,26],[sP[0]+55,-29],[sP[2]+20,30],[sP[2]+60,28],[sP[3]+20,27],[sP[3]+50,-30],[sP[39]+10,26],[sP[39]-15,-27],[sP[12]+30,-27],[sP[13]+20,30],[sP[15]+15,-28],[sP[16]+10,27]]){surf(s,u);const y=hAt(SF.p.x,SF.p.z);if(y<1.5)continue;lists[k%4].push({x:SF.p.x,y:y-0.15,z:SF.p.z,ry:Math.atan2(-SF.r.x*Math.sign(u),-SF.r.z*Math.sign(u)),s:1+rand()*0.35});k++;}
+  lists.forEach((l,i)=>inst(hg[i],vcM,l,true));
+  surf(sP[0]+8,19);const base=SF.p.clone(),gx=new THREE.Group(),yy=hAt(base.x,base.z);
+  const parts=[];for(let r=0;r<5;r++)parts.push(part(new THREE.BoxGeometry(34,1,2.2),r%2?'#dfe4ea':'#c9d0d9',0,0.5+r,-r*2.2));
+  parts.push(part(new THREE.BoxGeometry(36,0.3,13),'#7b4fd6',0,9.2,-4.4),part(new THREE.BoxGeometry(0.4,9,0.4),'#e9edf2',-17,4.5,-10),part(new THREE.BoxGeometry(0.4,9,0.4),'#e9edf2',17,4.5,-10),part(new THREE.BoxGeometry(0.4,9,0.4),'#e9edf2',-17,4.5,1.4),part(new THREE.BoxGeometry(0.4,9,0.4),'#e9edf2',17,4.5,1.4));
+  const st=new THREE.Mesh(mergeG(parts),vcM);st.castShadow=true;st.receiveShadow=true;gx.add(st);
+  const crowd=[];for(let r=0;r<5;r++)for(let i=0;i<30;i++){if(rand()<0.2)continue;crowd.push({x:-16.2+i*1.12,y:1.45+r,z:-r*2.2-0.2,c:['#ff5a4a','#ffd84a','#39c6ff','#ffffff','#5de38a','#ff8f3f','#c45cff'][(rand()*7)|0],ph:rand()*6});}
+  const cim=new THREE.InstancedMesh(new THREE.BoxGeometry(0.6,0.9,0.5),new THREE.MeshStandardMaterial({roughness:.9}),crowd.length);const m4=new THREE.Matrix4(),cc=new THREE.Color();
+  crowd.forEach((p,i)=>{m4.makeTranslation(p.x,p.y,p.z);cim.setMatrixAt(i,m4);cim.setColorAt(i,cc.set(p.c));});gx.add(cim);
+  const tt=SF.t.clone().setY(0).normalize(),bm=new THREE.Matrix4().makeBasis(tt.clone().negate(),_Y,new V3().crossVectors(tt.clone().negate(),_Y));
+  gx.position.set(base.x,Math.max(yy,SF.p.y-1)-0.2,base.z);gx.quaternion.setFromRotationMatrix(bm);WG.add(gx);
+  tr.tick.push((dt,tw)=>{for(let i=0;i<crowd.length;i++){const p=crowd[i];m4.makeTranslation(p.x,p.y+Math.max(0,Math.sin(tw*5+p.ph))*0.35,p.z);cim.setMatrixAt(i,m4);}cim.instanceMatrix.needsUpdate=true;});
+  billboard(sP[1]+10,17,'THREE WORLDS','#7b4fd6');billboard(sP[11]+60,-17,'BOOST ALLEY','#ef4e2c');billboard(sP[14]+5,17,'FULL SPEED!','#2f7fe0',-1);billboard(sP[16]-15,-17,'SUPER STRAIGHT','#ff8f3f');
+  arch(sP[11]+45,'BOOST ALLEY','#ef4e2c');arch(sP[16]+5,'SUPER STRAIGHT','#ff8f3f');arch(sP[18]-14,'HOLD ON!','#7b4fd6');}
+ // a lighthouse on the north shore
+ {surf(sP[2]+30,-34);const x=SF.p.x,z=SF.p.z+8,y=Math.max(1,hAt(x,z));const g=new THREE.Group();const lg=[];for(let k=0;k<5;k++)lg.push(part(new THREE.CylinderGeometry(2.2-k*0.3,2.5-k*0.3,4,10),k%2?'#7b4fd6':'#f8f8f4',0,2+k*4,0));
+  lg.push(part(new THREE.CylinderGeometry(1.7,1.7,0.4,10),'#2b3040',0,20.2,0),part(new THREE.ConeGeometry(1.5,1.6,10),'#7b4fd6',0,23.4,0));
+  const lm=new THREE.Mesh(mergeG(lg),vcM);lm.castShadow=true;g.add(lm);const lamp=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,2,10),new THREE.MeshBasicMaterial({color:'#fff3b0'}));lamp.position.y=21.5;g.add(lamp);
+  const beam=new THREE.Mesh(new THREE.ConeGeometry(7,60,12,1,true).rotateZ(Math.PI/2).translate(30,0,0),new THREE.MeshBasicMaterial({color:'#fff6c8',transparent:true,opacity:.13,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));const bp=new THREE.Group();bp.position.y=21.5;bp.add(beam);g.add(bp);
+  g.position.set(x,y,z);WG.add(g);tr.tick.push(dt=>{bp.rotation.y+=dt*0.7;});}
+ // --- under the sea ---
+ {const wq=smp.filter(q=>q.zw>0.6&&!q.air);
+  const sea=(q,y,d)=>q.zw>0.6&&y<-6&&d>13;
+  const corG=[mergeG([0,1,2,3,4].map(k=>part(new THREE.CylinderGeometry(0.16,0.28,1.6+k*0.35,5),'#ffffff',Math.cos(k*1.3)*0.5,0.8+k*0.17,Math.sin(k*1.3)*0.5,0,0,Math.cos(k*2.1)*0.35))),
+   mergeG([part(new THREE.IcosahedronGeometry(1,1).scale(1,0.62,1),'#ffffff',0,0.5,0)]),
+   mergeG([0,1,2].map(k=>part(new THREE.CircleGeometry(1.3-k*0.25,7).scale(1,1.2,1),'#ffffff',0,1.3,(k-1)*0.2,0,k*1.1,0)))];
+  const cols=['#ff7aa8','#ff9a4a','#ffd84a','#c77dff','#5de3c4','#ff5f6d','#7fd3ff'];
+  const cm=new THREE.MeshStandardMaterial({roughness:.7,flatShading:true,side:THREE.DoubleSide});
+  corG.forEach((g,gi)=>inst(g,cm,scat(sea,110,wq).filter(p=>near(p.x,p.z).q.zc<0.3).map(p=>({...p,y:p.y-0.1,ry:rand()*6,s:(0.9+rand()*1.6)*(gi===1?1.3:1),c:cols[(rand()*cols.length)|0]}))));
+  const kg=new THREE.PlaneGeometry(0.7,9,1,6).translate(0,4.5,0),km=new THREE.MeshStandardMaterial({color:'#2f9e6e',side:THREE.DoubleSide,roughness:.8,flatShading:true});
+  const ku={value:0};km.onBeforeCompile=sh=>{sh.uniforms.tm=ku;sh.vertexShader='uniform float tm;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat kk=position.y*position.y*0.02;vec4 ip=instanceMatrix*vec4(0.,0.,0.,1.);transformed.x+=sin(tm*1.3+ip.x*0.3+position.y*0.4)*kk;transformed.z+=cos(tm*1.1+ip.z*0.3+position.y*0.3)*kk;');};
+  inst(kg,km,scat(sea,170,wq).filter(p=>near(p.x,p.z).q.zc<0.3).map(p=>({...p,ry:rand()*6,s:0.6+rand()*0.9,sy:0.6+rand()*1.3})));tr.tick.push((dt,tw)=>{ku.value=tw;});
+  const shG=new THREE.CylinderGeometry(1.2,5.5,60,7,1,true).translate(0,-30,0),shM=new THREE.MeshBasicMaterial({color:'#bff3ff',transparent:true,opacity:.07,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  const shl=scat((q,y,d)=>q.zw>0.6&&q.zc<0.3&&d>14&&d<60&&y<-8,40,wq).map(p=>({x:p.x,y:0,z:p.z,rz:0.25+rand()*0.2,ry:0.6+rand()*0.5,s:0.7+rand()*0.9}));const shm=inst(shG,shM,shl);if(shm){shm.renderOrder=2;tr.tick.push(()=>{shm.visible=AMB.cw>0.3;});}
+  // fish schools
+  const fg=mergeG([part(new THREE.ConeGeometry(0.3,1.1,5).scale(0.55,1,1),'#ffffff',0,0,0.1,Math.PI/2),part(new THREE.ConeGeometry(0.28,0.45,3).scale(0.25,1,1),'#ffffff',0,0,-0.6,-Math.PI/2)]);
+  const fish=[],oq=wq.filter(q=>q.zc<0.3);
+  for(let k=0;k<16;k++){const q=oq[(k*37+5)%oq.length],a=rand()*6.283,d=15+rand()*22,cx=q.x+Math.cos(a)*d,cz=q.z+Math.sin(a)*d,cy=Math.min(-5,q.y+4+rand()*12),col=cols[k%cols.length],r=5+rand()*8,sp=(0.35+rand()*0.4)*(k%2?1:-1);for(let j=0;j<11;j++)fish.push({cx,cy,cz,r:r+rand()*3,sp,ph:rand()*6.283,yo:(rand()-.5)*4,c:col,s:0.8+rand()*0.9});}
+  const fim=inst(fg,new THREE.MeshStandardMaterial({roughness:.5,flatShading:true,emissive:'#ffffff',emissiveIntensity:.12}),fish.map(f=>({x:f.cx,y:f.cy,z:f.cz,c:f.c})));fim.frustumCulled=false;
+  const fm=new THREE.Matrix4(),fq=new THREE.Quaternion(),fs=new V3(),fp=new V3(),fe=new THREE.Euler();
+  // a friendly whale near the ocean drop
+  surf(J.g1+30,0);const gp=SF.p.clone();
+  const wh=new THREE.Group();const wm=M('#3d5f86',{roughness:.6}),wb=M('#dfe9f2',{roughness:.7});
+  wh.add(new THREE.Mesh(new THREE.SphereGeometry(1,14,10).scale(5,4.4,13),wm));const belly=new THREE.Mesh(new THREE.SphereGeometry(1,12,8).scale(4.4,3.2,11.5),wb);belly.position.set(0,-1.7,0.6);wh.add(belly);
+  const tail=new THREE.Group();tail.position.z=-11.5;tail.add(new THREE.Mesh(new THREE.ConeGeometry(2.4,7,6).rotateX(-Math.PI/2).translate(0,0,-2.5),wm));for(const sx of [-1,1])tail.add(new THREE.Mesh(new THREE.ConeGeometry(1.6,5,4).scale(1,1,0.25).rotateZ(sx*Math.PI/2).translate(sx*2.6,0,-6),wm));wh.add(tail);
+  for(const sx of [-1,1]){wh.add(new THREE.Mesh(new THREE.ConeGeometry(1.3,5.5,4).scale(1,1,0.3).rotateZ(sx*(Math.PI/2+0.5)).translate(sx*5.4,-2,4),wm));const eye=new THREE.Mesh(new THREE.SphereGeometry(0.32,8,6),M('#111418'));eye.position.set(sx*4.1,0.6,8.6);wh.add(eye);}
+  WG.add(wh);
+  tr.tick.push((dt,tw)=>{if(AMB.cw<0.02&&G.state!=='select')return;
+   for(let i=0;i<fish.length;i++){const f=fish[i],a=f.ph+tw*f.sp;fp.set(f.cx+Math.cos(a)*f.r,f.cy+f.yo+Math.sin(a*2+f.ph)*0.6,f.cz+Math.sin(a)*f.r);fe.set(0,-a+(f.sp>0?0:Math.PI),0);fq.setFromEuler(fe);fs.setScalar(f.s);fm.compose(fp,fq,fs);fim.setMatrixAt(i,fm);}fim.instanceMatrix.needsUpdate=true;
+   const a=tw*0.1;wh.position.set(gp.x+Math.cos(a)*60,Math.min(-8,gp.y+20+Math.sin(tw*0.3)*3),gp.z+Math.sin(a)*45);wh.rotation.y=-a;tail.rotation.x=Math.sin(tw*1.4)*0.32;});
+  // supports under the outside pipe, and glowing bands round it
+  const sup=[],bands=[];for(const q of smp){if(!q.out||q.k<0.98)continue;if(Math.round(q.s/4)%6)continue;surf(q.s,0);const bot=SF.p.clone().addScaledVector(SF.n,-2*RT),gy=hAt(bot.x,bot.z);if(bot.y-gy>1)sup.push({x:bot.x,y:(bot.y+gy)/2,z:bot.z,sx:2,sy:bot.y-gy,sz:2});}
+  inst(new THREE.BoxGeometry(1,1,1),M('#5b6a86',{roughness:.6,metalness:.3}),sup,true);
+  {const ribG=new THREE.TorusGeometry(RT+0.08,0.16,5,40),ribM=new THREE.MeshBasicMaterial({color:'#ffcf3a'}),nn=new V3(),rr=new V3(),zz=new V3(),list=[];
+   for(let s=0;s<L;s+=14){locate(s);if(scl(K)<0.995||KSG[_i]>0)continue;lerpArr(C,_C);lerpArr(N,nn).normalize();lerpArr(R,rr).normalize();zz.crossVectors(rr,nn);list.push(new THREE.Matrix4().makeBasis(rr,nn,zz).setPosition(_C.clone().addScaledVector(nn,-RT)));}
+   if(list.length){const im=new THREE.InstancedMesh(ribG,ribM,list.length);list.forEach((m,i)=>im.setMatrixAt(i,m));im.frustumCulled=false;WG.add(im);}}
+  // a sunken ship near the pipe
+  surf(sP[33]-40,-40);const sx0=SF.p.x,sz0=SF.p.z,sy0=hAt(sx0,sz0);
+  const ship=new THREE.Mesh(mergeG([part(new THREE.BoxGeometry(6,3.4,20),'#6b4a34',0,1.4,0),part(new THREE.BoxGeometry(5,2.4,5),'#7a5640',0,4,-7),part(new THREE.CylinderGeometry(0.3,0.36,15,6),'#5a3d2b',0,8,1),part(new THREE.CylinderGeometry(0.2,0.2,8,5),'#5a3d2b',0,11,1,0,0,Math.PI/2),part(new THREE.ConeGeometry(3,5,4),'#6b4a34',0,1.4,12.4,Math.PI/2,Math.PI/4)]),vcM);ship.position.set(sx0,sy0+0.3,sz0);ship.rotation.set(0.12,0.7,0.34);WG.add(ship);
+ }
+ // --- inside the mountain and under the island ---
+ {const sts=[];caveRock(tr,c0,c1,new THREE.Color('#9a8fa8'),new THREE.Color('#766b86'),sts);
+  const sts2=[];caveRock(tr,u0,u1,new THREE.Color('#4f6f86'),new THREE.Color('#3b566c'),sts2);
+  const dc=[],glows=[],stal=[],e=new THREE.Euler(),q=new THREE.Quaternion(),CC=['#6ff2ff','#ff7ae6','#ffd36a','#9d8bff','#7dffb0'];
+  const basisQ=()=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(SF.r,SF.n,new V3().crossVectors(SF.r,SF.n)));
+  for(const L2 of [sts,sts2])for(let k=2;k<L2.length-2;k++){const st=L2[k];
+   for(const side of [0,1]){if(rand()>0.36)continue;const u=side?st.cu+st.hw-0.3:st.cu-st.hw+0.3,col=CC[(rand()*CC.length)|0];surf(st.s+rand()*2,u);const bq=basisQ(),nn=2+(rand()*3|0);
+    for(let j=0;j<nn;j++){e.set((rand()-.5)*0.9,rand()*6,(rand()-.5)*0.9+(side?0.5:-0.5));dc.push({x:SF.p.x+(rand()-.5)*0.6,y:SF.p.y+(rand()-.5)*0.3,z:SF.p.z+(rand()-.5)*1.6,q:bq.clone().multiply(q.setFromEuler(e)),s:0.35+rand()*0.6,c:col});}
+    glows.push([SF.p.clone().addScaledVector(SF.n,1.4),col,7]);}
+   if(rand()<0.5){const p=st.row[4+((rand()*7)|0)];stal.push({x:p.x,y:p.y+0.4,z:p.z,s:0.6+rand()*0.9,sy:1.5+rand()*3.4});}}
+  inst(new THREE.OctahedronGeometry(0.8,0).scale(0.6,1.7,0.6).translate(0,1.1,0),new THREE.MeshBasicMaterial({transparent:true,opacity:.95}),dc);
+  inst(new THREE.ConeGeometry(0.6,1,5).rotateX(Math.PI).translate(0,-0.5,0),M('#4a4354',{roughness:1}),stal);
+  for(const [p,col,sc] of glows){const g=glowSprite(col,sc,0.5);g.material.fog=true;g.position.copy(p);WG.add(g);}}
+ // --- bridge pillars (Super Straight, the climb, the drop) ---
+ {const pl=[];for(const q of smp){if(!q.br||q.k>0.05||q.y>150||q.zc>0.3)continue;if(Math.round(q.s/4)%4)continue;const yb=hAt(q.x,q.z);if(q.y-1.4-yb<3)continue;
+   if(q.s>J.lip-20&&q.s<J.g1+5)continue;pl.push({x:q.x,y:(q.y-1.4+yb)/2,z:q.z,sx:3,sy:Math.max(1,q.y-1.4-yb),sz:3});}
+  inst(new THREE.BoxGeometry(1,1,1),M('#c9ccd3',{roughness:.9}),pl,true);}
+ // --- the sky: clouds you drive through, floating islands, balloons ---
+ {const skyq=smp.filter(q=>q.y>120);
+  const pg=new THREE.IcosahedronGeometry(1,1),list=[];
+  for(let k=0;k<70;k++){const q=skyq[(rand()*skyq.length)|0],a=rand()*6.283,d=30+rand()*170,x=q.x+Math.cos(a)*d,z=q.z+Math.sin(a)*d;if(near(x,z,skyq).d<24)continue;const y=q.y-40+rand()*70,n=3+(rand()*4|0);for(let j=0;j<n;j++){const r=7+rand()*14;list.push({x:x+(rand()-.5)*r*2.6,y:y+(rand()-.5)*r*0.6,z:z+(rand()-.5)*r*2.6,sx:r,sy:r*0.6,sz:r});}}
+  for(let k=0;k<30;k++){const a=rand()*6.283,d=500+rand()*1200,x=20+Math.cos(a)*d,z=40+Math.sin(a)*d,y=140+rand()*150,n=3+(rand()*4|0);for(let j=0;j<n;j++){const r=16+rand()*26;list.push({x:x+(rand()-.5)*r*3,y:y+(rand()-.5)*r*0.5,z:z+(rand()-.5)*r*3,sx:r,sy:r*0.55,sz:r});}}
+  inst(pg,M('#ffffff',{roughness:1,emissive:'#c4d8ee',emissiveIntensity:.4}),list);
+  // soft clouds right on the road: you drive through them
+  const ct=GLOWTEX(),cl=[];for(const q of skyq){if(rand()>0.16)continue;cl.push(q);}
+  for(const q of cl){for(let j=0;j<3;j++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:ct,color:'#ffffff',transparent:true,opacity:0.55,depthWrite:false}));surf(q.s,(rand()-.5)*22);sp.position.copy(SF.p).addScaledVector(SF.n,2+rand()*6);sp.scale.set(26+rand()*20,14+rand()*8,1);WG.add(sp);}}
+  for(let k=0;k<7;k++){const q=skyq[(k*29+7)%skyq.length],a=rand()*6.283,d=60+rand()*120;const x=q.x+Math.cos(a)*d,z=q.z+Math.sin(a)*d;if(near(x,z,skyq).d<45)continue;island(x,q.y-25-rand()*45,z,9+rand()*16);}
+  const cols=['#ef4e2c','#3b82f6','#ffc928','#2fbf71','#a855f7','#ff7ab6'],balloons=[];
+  for(let k=0;k<7;k++){const q=skyq[(k*41+3)%skyq.length],a=rand()*6.283,d=50+rand()*150,x=q.x+Math.cos(a)*d,z=q.z+Math.sin(a)*d;if(near(x,z,skyq).d<35)continue;
+   const g=new THREE.Group(),env=new THREE.Mesh(new THREE.SphereGeometry(5,12,8),M(cols[k%6],{roughness:.6}));env.scale.y=1.2;env.position.y=8;env.castShadow=true;g.add(env);g.add(new THREE.Mesh(new THREE.BoxGeometry(1.8,1.3,1.8),M('#8a5a33')));
+   for(const [sx,sz] of [[-.8,-.8],[.8,-.8],[-.8,.8],[.8,.8]]){const rp=new THREE.Mesh(new THREE.BoxGeometry(0.06,3,0.06),M('#5a4030'));rp.position.set(sx,2,sz);g.add(rp);}
+   const y=q.y-20+rand()*50;g.position.set(x,y,z);WG.add(g);balloons.push({g,y,ph:rand()*6});}
+  tr.tick.push((dt,tw)=>{for(const b of balloons){b.g.position.y=b.y+Math.sin(tw*0.4+b.ph)*2;b.g.rotation.y+=dt*0.05;}});}
+ // far islands on the horizon
+ for(let k=0;k<9;k++){const a=k/9*6.283+rand()*0.4,d=1300+rand()*600,r=120+rand()*190,h=90+rand()*240;const g=jitter(new THREE.ConeGeometry(r,h,7,2),r*0.1);const mt=new THREE.Mesh(g,M(k%3?'#86b98a':'#a9b9c9',{roughness:1}));mt.position.set(20+Math.cos(a)*d,h/2-12,40+Math.sin(a)*d);WG.add(mt);}
+ plantTrees();
 }
 
 // ---------- cars ----------
@@ -1222,11 +1489,11 @@ let kSteer=0,kS1=0,gS=0,bS=0;
 function playerInput(o){let kt=0;
  if(kd('left')||TOUCH.left)kt-=1;if(kd('right')||TOUCH.right)kt+=1;kt=clamp(kt,-1,1);
  const v=G.player?Math.abs(G.player.v):0,spd=clamp(v/34,0,1);
- const dft=!!(G.player&&G.player.drift); // v2.4: while drifting, steering answers faster so you can tighten or ease the slide
- const rate=dft?11:kt===0?6:kt*kS1<0?7:5.2-1.2*spd;kS1+=clamp(kt-kS1,-rate*STEP,rate*STEP);
- kSteer+=(kS1-kSteer)*Math.min(1,STEP*(dft?30:16));
+ const dft=!!(G.player&&G.player.drift); // while drifting, steering answers a little faster so you can tighten or widen the slide
+ const rate=dft?7.5:kt===0?6:kt*kS1<0?7:5.2-1.2*spd;kS1+=clamp(kt-kS1,-rate*STEP,rate*STEP);
+ kSteer+=(kS1-kSteer)*Math.min(1,STEP*(dft?20:16));
  // gamepad stick: a soft curve near the middle for small corrections, then the same glide
- const px=Math.sign(PAD.sx)*Math.pow(Math.abs(PAD.sx),1.35);const pr=dft?12:(px===0||px*PAD.sS<0)?7:5;PAD.sS+=clamp(px-PAD.sS,-pr*STEP,pr*STEP);
+ const px=Math.sign(PAD.sx)*Math.pow(Math.abs(PAD.sx),1.35);const pr=dft?8:(px===0||px*PAD.sS<0)?7:5;PAD.sS+=clamp(px-PAD.sS,-pr*STEP,pr*STEP);
  o.steer=clamp(kSteer+PAD.sS,-1,1);
  let gt=Math.max((kd('gas')||TOUCH.gas)?1:0,PAD.v.gas||0);const btg=Math.max((kd('brake')||TOUCH.brake)?1:0,PAD.v.brake||0);
  if(G.autoGas&&btg<0.1)gt=1;
@@ -1279,9 +1546,11 @@ function lapCross(c){if(c.lap===0){c.lap=1;c.lapT=0;return;}if(!c.half)return;c.
  if(G.mode==='race'&&!c.fin){if(c.lap>G.laps){c.fin=G.bt;G.order.push(c);if(c.isPlayer)raceDone();}
   else if(c.isPlayer){showMsg(c.lap===G.laps?'Final lap!':'Lap '+c.lap,1.4);SFX.lap(c.lap===G.laps);}}}
 function wallHit(c,sg,lim,dt){c.u=lim;if(c.ku*sg>0)c.ku*=-0.4;if(Math.sin(c.psi)*sg>0){c.psi-=sg*Math.min(Math.abs(c.psi),4*dt);c.v*=1-0.8*dt;if(Math.abs(c.v)>9)c.scrape=sg;}}
-// v2.4 drift turn amount for steer s (-1 = full out, 0 = none, 1 = full in): -0.25 .. 0.6 .. 1.45
-function driftM(x){return 0.6+0.85*x;}
-function driftInv(m){return (m-0.6)/0.85;}
+// drift turn amount for steer x (-1 = steer out, 0 = no steer, 1 = steer in).
+// v2.6 (Mike: softer, like Mario Kart): the car always keeps turning the way you drift. Steer in = a bit tighter,
+// steer out = a wider, gentler arc. Range 0.20 .. 0.65 .. 1.05 (v2.4 was -0.25 .. 1.45, too sharp one way, too soft the other).
+function driftM(x){return 0.65+(x>0?0.40:0.45)*x;}
+function driftInv(m){return m>=0.65?(m-0.65)/0.40:(m-0.65)/0.45;}
 function stepCar(c,dt){
  const sp=c.spec,I=c.input;
  if(c.mode==='fall'){c.wv.y-=(c.fallG||GRAV)*dt;c.wp.addScaledVector(c.wv,dt);c.fallT+=dt;c.spin+=dt*4;if(c.fallT>1.2){if(c.dead)c.mode='gone';else respawn(c);}return;}
@@ -1290,7 +1559,7 @@ function stepCar(c,dt){
  const dr=c.draft>0.6?Math.min(1,(c.draft-0.6)/0.6):0;
  // v2.4 water: inside the glass sea tube every car's top speed is 20% lower (was 40% in v2.3) (a boost still pushes you faster)
  const tube=scl(ZW)>0.5&&scl(K)>0.5;if(c.isPlayer&&tube&&!c.wasTube)showTip('Under the sea: 20% slower. Hit the boost rings!',2.2);c.wasTube=tube;
- const top=sp.top*c.aiTop*(tube?0.8:1)+(c.boost>0?11:0)+dr*3.5;
+ const top=sp.top*c.aiTop*(tube?0.8:1)+(c.boost>0?(c.sup>0?19:11):0)+dr*3.5;
  const grounded=c.h<=0;
  c.lastSteer=I.steer;const dPress=I.drift&&!c.prevDrift;c.prevDrift=I.drift;
  if(grounded){
@@ -1317,17 +1586,20 @@ function stepCar(c,dt){
  }
  let yaw;
  if(c.drift){
-  // v2.4 drift control: steer INTO the drift = much tighter, let go = medium, steer OUT = the slide eases and the nose
-  // swings back (counter-steer). The car still can't spin past ~60 degrees, so it stays catchable.
-  const over=smooth(0.75,1.1,c.psi*c.driftDir);
-  yaw=c.driftDir*driftM(I.steer*c.driftDir)*(sp.turn/2)*Math.min(1,c.v/12)*(1-over)-c.driftDir*over*0.6;}
+  // drift control: steer into the drift = tighter, let go = medium, steer out = wider. The car can't spin past ~55 degrees.
+  const over=smooth(0.6,0.95,c.psi*c.driftDir);
+  const dx=I.steer*c.driftDir;yaw=c.driftDir*driftM(dx)*(sp.turn/2)*Math.min(1,c.v/12)*(1-over)-c.driftDir*over*0.5;
+  // steering out also lets the nose relax back toward the road, so a wide drift lines up instead of running into the inside wall
+  if(dx<0&&c.psi*c.driftDir>0)yaw-=c.psi*3*(-dx);}
  else yaw=I.steer*sp.turn*speedF(c)*(c.v<0?-1:1);
  // drift exit: the mini-turbo pulls the nose back in line with the road (ease-out), so the boost goes down the road, not off it
  if(c.strT>0){c.strT-=dt;c.psi*=1-Math.min(1,3.2*dt);}
  if(!grounded)yaw*=c.hopping?0.4:0.3;
- c.yawS+=(yaw-c.yawS)*Math.min(1,dt*(c.isPlayer?(c.drift?13:7):30));c.psi+=c.yawS*dt;
+ c.yawS+=(yaw-c.yawS)*Math.min(1,dt*(c.isPlayer?(c.drift?9:7):30));c.psi+=c.yawS*dt;
  const cp=Math.cos(c.psi),sn=Math.sin(c.psi);
- const vs=c.v*cp+c.ks,vu=c.v*sn+c.ku,dsm=vs*dt;
+ // v2.6 shortcut lanes sit on the inside of a bend, so they really are shorter: the road there goes by faster
+ const lnF=(TR.F.lanes&&Math.abs(c.u)>9.6&&laneAt(c.s,c.u))?clamp(1/(1-c.u*geoAt(c.s)),0.6,2.2):1;
+ const vs=(c.v*cp+c.ks)*lnF,vu=c.v*sn+c.ku,dsm=vs*dt;
  c.prevS=c.s;c.s+=dsm;c.u+=vu*dt;
  c.psi-=geoAt(c.s)*dsm;
  if(c.psi>Math.PI)c.psi-=2*Math.PI;else if(c.psi<-Math.PI)c.psi+=2*Math.PI;
@@ -1345,21 +1617,26 @@ function stepCar(c,dt){
  // v2.2 jump fix: the ramp's lip is j.lift metres above the road past it. Start the flight from that height, so the car
  // leaves the lip smoothly instead of dropping 2 m in one frame and then popping back up.
  // The launch is trimmed a little so the car still lands in the same spot as before.
- for(const j of JUMPS)if(c.prevS<j.lip&&c.s>=j.lip){const v0=j.kv*c.v+j.k0,tA=2*v0/Math.max(1,g);c.vh=Math.max(c.h>0?c.vh:-99,v0-j.lift/tA);c.h=Math.max(0,c.h)+j.lift+c.vh*(c.s-j.lip)/Math.max(1,Math.abs(c.v));c.hopping=false;if(c.isPlayer){SFX.jump(j.float);if(j.float)showTip('Float! Steer to line up the landing.',2.5);}}
+ for(const j of JUMPS)if(c.prevS<j.lip&&c.s>=j.lip){if(j.reach){c.v=Math.max(c.v,26);}const v0=j.reach?Math.max(j.kv*c.v+j.k0,g*j.reach/(2*c.v)):j.kv*c.v+j.k0,tA=2*v0/Math.max(1,g);c.vh=Math.max(c.h>0?c.vh:-99,v0-j.lift/tA);c.h=Math.max(0,c.h)+j.lift+c.vh*(c.s-j.lip)/Math.max(1,Math.abs(c.v));c.hopping=false;if(c.isPlayer){SFX.jump(j.float);if(j.float)showTip('Float! Steer to line up the landing.',2.5);}}
  if(c.h<=0&&inGap(c.s)&&G.skill!==0){startFall(c);return;}
  locate(c.s);const k2=scl(K),hw2=scl(HW);c.scrape=0;
  if(k2>0.985){const C2=Math.PI*RT;if(c.u>C2)c.u-=2*C2;else if(c.u<-C2)c.u+=2*C2;}
  else if(k2>0.04){const lim=hw2-0.4;if(Math.abs(c.u)>lim){c.u=Math.sign(c.u)*lim;if(c.ku*c.u>0)c.ku=0;c.v*=1-1.5*dt;}}
  else if(G.skill===0||scl(EDG)>0.5){uLimits(c.s,hw2);
   if(c.u<LIM.lo)wallHit(c,-1,LIM.lo,dt);else if(c.u>LIM.hi)wallHit(c,1,LIM.hi,dt);
-  const A=TR.F.annex;if(A&&c.s>A.a0+A.door-4&&c.s<A.a1-A.door+4&&c.u>A.dv0&&c.u<A.dv1){if(c.u>(A.dv0+A.dv1)/2)wallHit(c,-1,A.dv1,dt);else wallHit(c,1,A.dv0,dt);}}
+  const A=TR.F.annex;if(A&&c.s>A.a0+A.door-4&&c.s<A.a1-A.door+4&&c.u>A.dv0&&c.u<A.dv1){if(c.u>(A.dv0+A.dv1)/2)wallHit(c,-1,A.dv1,dt);else wallHit(c,1,A.dv0,dt);}
+  for(const ln of TR.F.lanes||[]){if(c.s<ln.a0||c.s>ln.a1)continue;const au=c.u*ln.side;
+   // the rock divider between the road and the shortcut
+   if(c.s>ln.a0+ln.door-4&&c.s<ln.a1-ln.door+4&&au>ln.dv0-1.1&&au<ln.dv1+1.1){if(au>(ln.dv0+ln.dv1)/2)wallHit(c,-ln.side,ln.side*(ln.dv1+1.1),dt);else wallHit(c,ln.side,ln.side*(ln.dv0-1.1),dt);}
+   // the gate: crates across the shortcut's mouth. Only a car that is boosting smashes through.
+   if(c.prevS<ln.gate&&c.s>=ln.gate&&au>ln.dv0-1.2){if(ln.open>0||c.boost>0){if(ln.open<=0)smashGate(ln,c);}else{c.s=ln.gate-0.4;c.prevS=c.s;c.v=Math.min(c.v,5);c.psi*=0.4;if(c.isPlayer){G.shake=Math.max(G.shake,0.3);SFX.land();rumble(0.6,0.4,160);showTip('Locked! Hit it with a Boost to smash through.',2.4);}}}}}
  else if(Math.abs(c.u)>hw2+0.3&&c.h<0.6){startFall(c);return;}
  if(c.padCd>0)c.padCd-=dt;
  for(const pd of PADS){if(Math.abs(wrapD(c.s,pd.s))>3)continue;let du=c.u-pd.u;if(k2>0.985){const C2=2*Math.PI*RT;if(du>C2/2)du-=C2;else if(du<-C2/2)du+=C2;}
-  if(pd.ring?(Math.abs(du)<3.3&&c.h<3.5):(Math.abs(du)<2.5&&c.h<=0)){c.boost=Math.max(c.boost,pd.ring?1.3:1.0);if(c.isPlayer&&c.padCd<=0){SFX.pad(pd.ring);rumble(0.3,0.5,200);if(pd.ring)showTip('Boost ring!',1.2);}c.padCd=0.5;}}
+  if(pd.ring?(Math.abs(du)<3.3&&c.h<3.5):(Math.abs(du)<(pd.sup?3.8:2.5)&&c.h<=0)){c.boost=Math.max(c.boost,pd.sup?2.6:pd.ring?1.3:1.0);if(pd.sup)c.sup=Math.max(c.sup||0,2.6);if(c.isPlayer&&c.padCd<=0){SFX.pad(pd.ring||pd.sup);rumble(0.3,0.5,200);if(pd.ring)showTip('Boost ring!',1.2);if(pd.sup)showMsg('SUPER BOOST!',1.4);}c.padCd=0.5;}}
  if(c.h<=0&&inAnnex(c.s,c.u)){c.boost=Math.max(c.boost,0.3);if(c.isPlayer&&!G.stats.secret){G.stats.secret=1;showMsg('Secret passage!',1.8);SFX.secret();LSset('secret','1');}}
  hitProps(c);
- c.boost=Math.max(0,c.boost-dt);
+ c.boost=Math.max(0,c.boost-dt);if(c.sup>0)c.sup=Math.max(0,c.sup-dt);
  if(c.h<=0&&Math.abs(c.u)<7&&!nearJump(c.s))c.lastSafe=c.s;
 }
 function collide(a,b){
@@ -1406,7 +1683,7 @@ function initProps(tr){const F=tr.F,cones=F.cones||[],crys=F.crystals||[];
  cones.forEach(([s,u],i)=>tr.props.push({type:0,i,s:((s%L)+L)%L,u,fly:0,p:new V3(),v:new V3(),rx:0,rz:0,wx:0,wz:0,home:new THREE.Matrix4()}));
  crys.forEach(([s,u],i)=>tr.props.push({type:1,i,s:((s%L)+L)%L,u,off:0,ph:rand()*6,home:new THREE.Matrix4(),pos:new V3()}));
  for(const p of tr.props){surf(p.s,p.u);_pm.makeBasis(SF.r,SF.n,SF.t.clone().negate()).setPosition(SF.p);p.home.copy(_pm);p.pos=SF.p.clone();p.up=SF.n.clone();(p.type?tr.crysIM:tr.coneIM).setMatrixAt(p.i,_pm);if(!p.type)tr.coneB.setMatrixAt(p.i,_pm);}}
-function resetProps(){for(const p of TR.props){p.fly=0;p.off=0;(p.type?TR.crysIM:TR.coneIM).setMatrixAt(p.i,p.home);if(!p.type)TR.coneB.setMatrixAt(p.i,p.home);}TR.coneIM.instanceMatrix.needsUpdate=TR.coneB.instanceMatrix.needsUpdate=TR.crysIM.instanceMatrix.needsUpdate=true;}
+function resetProps(){resetLanes();for(const p of TR.props){p.fly=0;p.off=0;(p.type?TR.crysIM:TR.coneIM).setMatrixAt(p.i,p.home);if(!p.type)TR.coneB.setMatrixAt(p.i,p.home);}TR.coneIM.instanceMatrix.needsUpdate=TR.coneB.instanceMatrix.needsUpdate=TR.crysIM.instanceMatrix.needsUpdate=true;}
 function hitProps(c){if(c.h>1.2)return;for(const p of TR.props){if(p.fly>0||p.off>0)continue;const ds=wrapD(p.s,c.s);if(ds>3||ds<-3)continue;if(Math.abs(p.u-c.u)>(p.type?1.7:1.5))continue;
   if(p.type){p.off=9;c.boost=Math.max(c.boost,0.55);c.combo=(G.bt-(c.comboT||-9)<1.6)?(c.combo||0)+1:0;c.comboT=G.bt;_pp.copy(p.pos).addScaledVector(p.up,1.2);burst(_pp,16,TIERC[1],false,true);
    if(c.isPlayer){G.stats.crystals++;SFX.crystal(c.combo);if(c.combo===0)showTip('Crystal smash! Each one is a mini boost.',2);}}
@@ -1478,8 +1755,9 @@ function dropItem(s,u,it){if(!iconTex[it]){iconTex[it]=new THREE.CanvasTexture(i
 // item boxes
 const boxTex=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');x.scale(4,4);const g=x.createLinearGradient(0,0,64,64);g.addColorStop(0,'#ffd84a');g.addColorStop(1,'#ff8f3f');x.fillStyle=g;x.fillRect(0,0,64,64);x.strokeStyle='#fff';x.lineWidth=5;x.strokeRect(3,3,58,58);x.fillStyle='#fff';x.font='bold 46px Fredoka, system-ui, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('?',32,35);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;})();
 const boxG=new THREE.BoxGeometry(1.7,1.7,1.7),boxM=new THREE.MeshStandardMaterial({map:boxTex,emissive:'#ff9a2a',emissiveIntensity:.35,roughness:.4,transparent:true,opacity:.93});
-function initBoxes(tr){for(const e of tr.F.boxes||[]){const s=Array.isArray(e)?e[0]:e,us=Array.isArray(e)?e[1]:[-5,0,5];for(const u of us){const me=new THREE.Mesh(boxG,boxM);surf(s,u);me.position.copy(SF.p).addScaledVector(SF.n,1.4);me.userData.n=SF.n.clone();me.userData.p=me.position.clone();me.castShadow=true;WG.add(me);tr.boxes.push({s:((s%L)+L)%L,u,t:0,me,ph:rand()*6,pop:0});}}}
-function rollItem(){if(G.mode==='race')return['rocket','rocket','bomb','bomb','boost','boost','boost','shield'][Math.random()*8|0];if(B.stage>=4)return'swarm';if(B.stage>=3)return['rocket','bomb','swarm','swarm'][Math.random()*4|0];return['rocket','rocket','rocket','bomb','bomb','bomb','boost','boost','shield','shield'][Math.random()*10|0];}
+function initBoxes(tr){for(const e of tr.F.boxes||[]){const s=Array.isArray(e)?e[0]:e,us=Array.isArray(e)?e[1]:[-5,0,5];for(const u of us){const me=new THREE.Mesh(boxG,boxM);surf(s,u);me.position.copy(SF.p).addScaledVector(SF.n,1.4);me.userData.n=SF.n.clone();me.userData.p=me.position.clone();me.castShadow=true;WG.add(me);tr.boxes.push({s:((s%L)+L)%L,u,t:0,me,ph:rand()*6,pop:0,bias:Array.isArray(e)&&e[2]?e[2]:0});}}}
+// v2.6: boxes just before a shortcut give a Boost more often (bias = chance), so you can smash the crates
+function rollItem(b){if(b&&b.bias&&Math.random()<b.bias)return'boost';if(G.mode==='race')return['rocket','rocket','bomb','bomb','boost','boost','boost','shield'][Math.random()*8|0];if(B.stage>=4)return'swarm';if(B.stage>=3)return['rocket','bomb','swarm','swarm'][Math.random()*4|0];return['rocket','rocket','rocket','bomb','bomb','bomb','boost','boost','shield','shield'][Math.random()*10|0];}
 // shots
 const shotG={rocket:new THREE.ConeGeometry(0.32,1.6,8).rotateX(Math.PI/2),bomb:new THREE.IcosahedronGeometry(0.75,1)};
 const shotM={rocket:M('#ff4a3a',{emissive:'#ff2a10',emissiveIntensity:.8}),swarm:M('#c45cff',{emissive:'#a020ff',emissiveIntensity:1}),bomb:M('#22252b',{roughness:.4}),bombHot:M('#ff3030',{emissive:'#ff0000',emissiveIntensity:1.5})};
@@ -1523,7 +1801,7 @@ function battleTick(dt){
  // boxes
  const resp=B.stage===0?4:B.stage<4?2.5:1.5;
  for(const b of B.boxes){if(b.t>0){b.t-=dt;if(b.t<=0)b.me.visible=true;continue;}
-  for(const c of G.cars){if(c.dead||c.mode!=='track'||c.item||c.h>2)continue;if(Math.abs(wrapD(c.s,b.s))<2.3&&Math.abs(c.u-b.u)<2.1){c.item=rollItem();c.itemT=(0.8+Math.random()*2.2)*[3,1.8,1][G.skill];c.itemAge=0;b.t=resp;b.me.visible=false;_bp.copy(b.me.userData.p);if(nearPlayer(b.s))burst(_bp,14,BOXC,false,true);if(c.isPlayer){c.roll=0.9;SFX.pick();rumble(0.2,0.3,100);}break;}}}
+  for(const c of G.cars){if(c.dead||c.mode!=='track'||c.item||c.h>2)continue;if(Math.abs(wrapD(c.s,b.s))<2.3&&Math.abs(c.u-b.u)<2.1){c.item=rollItem(b);c.itemT=(0.8+Math.random()*2.2)*[3,1.8,1][G.skill];c.itemAge=0;b.t=resp;b.me.visible=false;_bp.copy(b.me.userData.p);if(nearPlayer(b.s))burst(_bp,14,BOXC,false,true);if(c.isPlayer){c.roll=0.9;SFX.pick();rumble(0.2,0.3,100);}break;}}}
  // hearts
  for(const h of B.hearts){h.t+=dt;if(h.t<0.6)continue;for(const c of G.cars){if(c.dead||c.mode!=='track'||c.hp>=c.maxHp||B.stage>=4)continue;if(Math.abs(wrapD(c.s,h.s))<2.4&&Math.abs(c.u-h.u)<2.2){c.hp=Math.min(c.maxHp,c.hp+h.n);scene.remove(h.sp);h.done=true;if(c.isPlayer){SFX.heart();showMsg('+'+h.n+(h.n===1?' heart':' hearts'),1);}break;}}}
  if(B.hearts.some(h=>h.done))B.hearts=B.hearts.filter(h=>!h.done);
@@ -1544,7 +1822,7 @@ function aiBattle(c){c.tLane=undefined;if(c.isPlayer)return;
  if(!c.item||c.mode!=='track')return;c.itemT-=STEP;c.itemAge+=STEP;if(c.itemT>0)return;
  const it=c.item;let go=false;
  if(it==='boost'||it==='shield')go=true;
- else if(it==='rocket'){for(const t of G.cars){if(t===c||t.dead||t.mode!=='track')continue;const d=wrapD(t.s,c.s);if(d>5&&d<70&&Math.abs(t.u-c.u)<3)go=true;}}
+ else if(it==='rocket'){for(const t of G.cars){if(t===c||t.dead||t.mode!=='track')continue;const d=wrapD(t.s,c.s);if(d>5&&d<70&&Math.abs(t.u-c.u)<3)go=true;if(c.itemAge>12&&d>5&&d<180)go=true;}if(c.itemAge>20)go=true;}   // don't hoard a rocket forever on a long track: it blocks picking up new items
  else if(it==='bomb'){for(const t of G.cars){if(t===c||t.dead||t.mode!=='track')continue;const d=wrapD(t.s,c.s);if(d<-4&&d>-28)go=true;}if(c.itemAge>9)go=true;}
  else if(it==='swarm'){go=G.cars.some(t=>inView(c,t)&&(B.stage>=3||wrapD(t.s,c.s)>4));if(c.itemAge>12)go=true;}
  if(go)useItem(c);else c.itemT=0.2;}
@@ -1605,7 +1883,7 @@ function placeCar(c,dt){const md=c.mdl,g=md.g;
  surf(c.s,c.u);
  if(c.spr){c.spr.visible=(G.state==='drive'||G.state==='count'||G.state==='pause');c.spr.position.copy(SF.p).addScaledVector(SF.n,c.h+(c.isPlayer?2.2:2.7));if(c.hpDrawn!==c.hp){c.hpDrawn=c.hp;drawHearts(c.spr.userData.cv,c.hp,c.maxHp);c.spr.material.map.needsUpdate=true;}}
  const dIn=c.drift&&c.isPlayer?clamp(c.lastSteer*c.driftDir,-1,1):0; // v2.4: the body swings wider when you steer in, straighter when you ease off
- c.visOff+=((c.drift?c.driftDir*(0.3+0.14*dIn):0)-c.visOff)*(1-Math.exp(-dt*8));
+ c.visOff+=((c.drift?c.driftDir*(0.3+0.08*dIn):0)-c.visOff)*(1-Math.exp(-dt*8));
  const a=c.psi+c.visOff;_fv.copy(SF.t).multiplyScalar(Math.cos(a)).addScaledVector(SF.r,Math.sin(a)).normalize();
  g.position.copy(SF.p).addScaledVector(SF.n,c.h);
  _l.crossVectors(SF.n,_fv).normalize();_f.crossVectors(_l,SF.n);_m.makeBasis(_l,SF.n,_f);g.quaternion.setFromRotationMatrix(_m);
@@ -1637,6 +1915,11 @@ function placeCar(c,dt){const md=c.mdl,g=md.g;
   if(c.scrape&&Math.random()<0.7){g.updateMatrixWorld();_wp.set(c.scrape*(c.spec.W/2+0.1),0.5,(Math.random()-.3)*c.spec.L*0.5);g.localToWorld(_wp);sparks.spawn(_wp,(Math.random()-.5)*4,2+Math.random()*3,(Math.random()-.5)*4,FLAMEC,0.3,0.35,-0.5,1);if(c.isPlayer&&Math.random()<0.25)SFX.scrape();}
   if(c.isPlayer&&c.draft>0.6)for(let k=0;k<2;k++){g.updateMatrixWorld();_wp.set((Math.random()-.5)*5,0.4+Math.random()*2.2,6+Math.random()*10);g.localToWorld(_wp);sparks.spawn(_wp,-_fv.x*38,-_fv.y*38,-_fv.z*38,WINDC,0.16,0.28,0,0.45);}}
  if(c.landed<-6&&c.isPlayer){g.updateMatrixWorld();for(let k=0;k<12;k++){_wp.set((Math.random()-.5)*2.2,0.1,(Math.random()-.5)*3);g.localToWorld(_wp);smoke.spawn(_wp,(Math.random()-.5)*6,1,(Math.random()-.5)*6,SMOKEC,0.9,0.7,2.5,0.4);}}
+ // v2.6 splash: a car that crosses the sea surface (diving in from the sky, or climbing out) throws up a big splash
+ if(TR.F.seaY!==undefined&&c.mode==='track'){const y=g.position.y,sy=TR.F.seaY;if(c.pY!==undefined&&(c.pY>sy)!==(y>sy)&&Math.abs(c.v)>5&&nearPlayer(c.s)){
+   for(let k=0;k<(c.isPlayer?40:16);k++){_wp.set(g.position.x+(Math.random()-.5)*3,sy+0.2,g.position.z+(Math.random()-.5)*3);smoke.spawn(_wp,(Math.random()-.5)*9,5+Math.random()*9,(Math.random()-.5)*9,SPLASHC,1.1+Math.random(),1.2,3,0.6);}
+   if(c.isPlayer){SFX.land();rumble(0.6,0.4,200);G.shake=Math.max(G.shake,0.25);if(y<sy)showTip('Splash! Into the ocean.',1.6);}}
+  c.pY=y;}
  c.landed=0;
 }
 
@@ -1705,7 +1988,7 @@ function buildHow(){
  $('howArc').innerHTML=arcOn()?arcDiagram():'';
  $('howKeys').innerHTML=buildCard()+'<div style="height:10px"></div>'+rows.filter(r=>lab(r[0])).map(r=>'<div class="hrow"><span class="k">'+cap(r[0])+'</span><span>'+r[1]+(r[2]?'<small>'+r[2]+'</small>':'')+'</span></div>').join('');
  $('howItems').innerHTML=Object.keys(ITEMS).map(k=>'<div class="hrow"><img src="'+iconURL(k)+'" alt=""><span>'+ITEMS[k].name+'<small>'+ITEMHELP[k]+'</small></span></div>').join('');
- const tips=[['Drift turbo','The bar turns blue, orange, then purple. Longer drift, bigger turbo.'],['Drafting','Tuck in right behind a car. You speed up, then slingshot past.'],['Boost rings','In the glass tunnel, drive up the walls to hit the glowing rings.'],['Crystals','Smash the crystals in the mountain for mini boosts.'],['Hearts','Rockets and bombs cost hearts. Grab the hearts wrecked cars drop.'],['Rocket start','Hit the gas right as the lights go green.']];
+ const tips=[['Drift turbo','The bar turns blue, orange, then purple. Longer drift, bigger turbo.'],['Drafting','Tuck in right behind a car. You speed up, then slingshot past.'],['Boost rings','In the glass tunnel, drive up the walls to hit the glowing rings.'],['Crystals','Smash the crystals in the mountain for mini boosts.'],['Hearts','Rockets and bombs cost hearts. Grab the hearts wrecked cars drop.'],['Rocket start','Hit the gas right as the lights go green.'],['Shortcuts','On Three Worlds, crates block two secret lanes. Smash them while you boost.']];
  $('howTips').innerHTML=tips.map(t=>'<div class="hrow"><span>'+t[0]+'<small>'+t[1]+'</small></span></div>').join('');}
 let rollK=0,placeShown=0;
 function updateHUD(dt){const p=G.player;if(!p)return;const race=G.mode==='race';
@@ -1745,8 +2028,8 @@ let focusI=0;
 function setFocus(i){const list=MENU[G.state];document.querySelectorAll('.focus').forEach(b=>b.classList.remove('focus'));if(!list||!list.length)return;focusI=(i+list.length)%list.length;const id=list[focusI];if(id!=='cards')$(id).classList.add('focus');if(G.state==='select')document.querySelectorAll('.card').forEach((c,k)=>c.classList.toggle('sel',k===G.track));$('cards').style.outline=(G.state==='select'&&id==='cards')?'3px solid #fff':'none';$('cards').style.outlineOffset='8px';$('cards').style.borderRadius='22px';}
 const inMenuBG=()=>G.state==='title'||G.state==='select'||G.state==='garage'||((G.state==='ctest'||G.state==='how'||G.state==='opts'||G.state==='setup'||G.state==='ctrl'||G.state==='assign')&&G.prevState!=='pause');
 function optLabels(){arcLabel();$('oSound').textContent=$('pSound').textContent='Sound: '+(AU.on?'On':'Off');$('oMusic').textContent=$('pMusic').textContent='Music: '+(AU.music?'On':'Off');$('oAuto').innerHTML='Auto gas: '+(G.autoGas?'On':'Off')+'<small>'+(G.autoGas?'the car drives itself forward':'')+'</small>';$('oFull').textContent=document.fullscreenElement?'Leave full screen':'Full screen';
- $('sMode').textContent='Mode: '+(G.mode==='race'?'Race, 3 laps':'Battle');$('sSkill').textContent='Skill: '+SKILLS[G.skill].name;
- $('sInfo').textContent=(G.mode==='race'?'First across the line after 3 laps wins. Wrecked cars come back.':'Last car driving wins. Hits cost hearts.')+' '+['Beginner: 5 hearts and walls everywhere.','Normal: 3 hearts.','Hard: 2 hearts and fast rivals.'][G.skill];
+ $('sMode').textContent='Mode: '+(G.mode==='race'?'Race, '+G.laps+' laps':'Battle');$('sSkill').textContent='Skill: '+SKILLS[G.skill].name;
+ $('sInfo').textContent=(G.mode==='race'?'First across the line after '+G.laps+' laps wins. Wrecked cars come back.':'Last car driving wins. Hits cost hearts.')+' '+['Beginner: 5 hearts and walls everywhere.','Normal: 3 hearts.','Hard: 2 hearts and fast rivals.'][G.skill];
  $('pCam').textContent='Camera: '+(G.camMode?'Battle (from above)':'Chase');}
 function goState(s){const from=G.state;G.state=s;focusI=0;
  if(s==='title'){show('title');setupGrid();updateTitleCar();}
@@ -1765,7 +2048,7 @@ function goState(s){const from=G.state;G.state=s;focusI=0;
 function buildOver(){const p=G.player,race=G.mode==='race',win=G.result==='win',S=G.stats;
  $('overT').textContent=race?(win?'You win!':'You came '+ORD[(G.order.indexOf(p)+1||G.place)-1]):(win?'You win!':'Wrecked!');
  $('overS').textContent=race?TR.def.name+' · '+G.laps+' laps in '+fmt(p.fin||G.bt)+' on '+SKILLS[G.skill].name:(win?'Last car driving after ':'You lasted ')+mmss(G.bt)+' on '+TR.def.name+' ('+SKILLS[G.skill].name+').';
- const cells=[];if(race)cells.push(['Best lap',fmt(S.bestLap)]);cells.push(['Drift turbos',S.drifts],['Hits landed',S.hits]);if(!race)cells.push(['Cars wrecked',S.wrecks]);cells.push(['Slingshots',S.drafts]);if(TR.F.crystals)cells.push(['Crystals',S.crystals]);cells.push(['Cones sent flying',S.cones]);if(TR.F.annex)cells.push(['Secret passage',S.secret?'Found!':'???']);
+ const cells=[];if(race)cells.push(['Best lap',fmt(S.bestLap)]);cells.push(['Drift turbos',S.drifts],['Hits landed',S.hits]);if(!race)cells.push(['Cars wrecked',S.wrecks]);cells.push(['Slingshots',S.drafts]);if(TR.F.crystals)cells.push(['Crystals',S.crystals]);cells.push(['Cones sent flying',S.cones]);if(TR.F.annex)cells.push(['Secret passage',S.secret?'Found!':'???']);if(TR.F.lanes)cells.push(['Shortcuts smashed',S.secret||0]);
  $('stats').innerHTML=cells.slice(0,6).map(c=>'<div><b>'+c[1]+'</b>'+c[0]+'</div>').join('');}
 function updateTitleCar(){$('tcName').textContent=ALLCARS[G.carIdx].name;}
 function selectCar(i){i=clamp(i,0,ALLCARS.length-1);if(i===G.carIdx)return;G.carIdx=i;LSset('car',i);setupGrid();updateTitleCar();if(G.state==='garage')buildGarage();SFX.ui();}
@@ -1996,12 +2279,12 @@ function update(dt){G.t+=dt;const p=G.player;
  for(const c of G.cars)stepCar(c,dt);
  for(let i=0;i<G.cars.length;i++)for(let j=i+1;j<G.cars.length;j++)collide(G.cars[i],G.cars[j]);
  for(const c of G.cars){c.lapT+=dt;if(c.ghost>0)c.ghost-=dt;if(c.inv>0)c.inv-=dt;if(c.shield>0)c.shield-=dt;if(c.roll>0)c.roll-=dt;}
- battleTick(dt);raceTick(dt);propsTick(dt);
+ battleTick(dt);raceTick(dt);propsTick(dt);lanesTick(dt);
  if(p.mode==='track'&&!p.dead){const zs=TR.F.zones||[];for(let k=0;k<zs.length;k++){const d=wrapD(p.s,zs[k][0]);if(d>=0&&d<6&&wrapD(s0,zs[k][0])<0&&G.zoneI!==k){G.zoneI=k;showZone(zs[k][1]);}}
   G.wrongT=(Math.cos(p.psi)<-0.35&&p.v>4)?G.wrongT+dt:0;}else G.wrongT=0;}
 let tw=0;
 const _oc=new V3();
-function trackCam(dt){const d=TR.def,a=G.t*0.12+1;_oc.set(d.center[0],0,d.center[1]);_tg.set(d.center[0]+Math.cos(a)*430,230,d.center[1]+Math.sin(a)*430);
+function trackCam(dt){const d=TR.def,a=G.t*0.12+1;_oc.set(d.center[0],0,d.center[1]);_tg.set(d.center[0]+Math.cos(a)*(d.camR||430),d.camH||230,d.center[1]+Math.sin(a)*(d.camR||430));
  if(cam.mode!=='trk'){cam.pos.copy(_tg);cam.mode='trk';}cam.pos.lerp(_tg,1-Math.exp(-dt*2));camera.position.copy(cam.pos);camera.up.set(0,1,0);camera.lookAt(_oc);if(camera.fov!==50){camera.fov=50;camera.updateProjectionMatrix();updatePointScale();}cam.init=false;}
 function render(dt){tw+=dt;
  for(const c of G.cars)placeCar(c,dt);
