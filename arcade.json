@@ -4,8 +4,9 @@
     {
       "title": "Crashers",
       "folder": "crashers",
-      "about": "Race and battle little cars on land, on sky tracks and under the sea.",
-      "cover": "crashers/cover.png"
+      "about": "Race and battle 16 cars on land, on sky tracks and under the sea.",
+      "cover": "crashers/cover.png",
+      "preview": "crashers/preview.mp4"
     }
   ]
 }
