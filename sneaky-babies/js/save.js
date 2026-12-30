@@ -1,5 +1,5 @@
 // save.js: remembers progress on this device. If the browser blocks storage, the game still plays, it just forgets.
-const KEY = 'sneaky-cat-save-v1';
+const KEY = 'sneaky-babies-save-v1';
 const fresh = () => ({ beaten: [], crew: ['leader', 'follower'], treats: 0, best: {}, at: {}, seen: {}, owned: [], worn: null, toy: null });   // owned, worn, toy: from the pet shop
 export let save = read();
 function read() {

@@ -156,7 +156,7 @@ export function makeGrandmaFloors() {
       glows: [[1700, 170, 260], [600, 180, 220]],
       treats: fishes([[2030, 336], [1860, 316], [1780, 316], [1565, 316], [1230, 336], [1000, 400], [646, 294], [526, 294], [390, 202], [240, 172], [90, 94]]),
       things: [T('pie', 'job', 1390, 252, 'stick your face in the pie', { noise: 200, word: 'SPLORCH!', sound: 'lick' }), T('pots', 'bonus', 1870, 362, 'knock down the pots', { noise: 2000, word: 'CLANG CLANG!', sound: 'crash' }),
-        { id: 'cat1', type: 'rescue', x: 850, y: G, art: 'basket', cat: 'stuck', verb: 'free the Sneaky Cat' }],
+        { id: 'cat1', type: 'rescue', x: 850, y: G, art: 'basket', cat: 'stuck', verb: 'free the Sneaky Baby' }],
       guards: [{ type: 'nana', x: 1500, dir: -1, a: 1130, b: 1940 }],
       decorate(c) {
         A.bunting(c, 1660, 1930, 70); for (const x of [1680, 1790]) rr(c, x, 112, 90, 90, 8, C.teal, 5), rr(c, x + 12, 124, 66, 66, 5, '#6cbcbf', 4), heart(c, x + 45, 156, 9, C.cream, 0), ell(c, x + 82, 160, 3.6, 3.6, BUT, 3); portrait(c, 1990, 120, 90, 100, 'follower');
@@ -220,7 +220,7 @@ export function makeGrandmaFloors() {
       glows: [[420, 180, 240], [1700, 170, 280]],
       treats: fishes([[340, 314], [410, 314], [480, 314], [610, 336], [960, 234], [1320, 336], [1620, 324], [1720, 324], [1890, 244], [2085, 164], [2310, 94]]),
       things: [T('record', 'job', 1140, 376, 'turn on the music', { noise: 700, word: 'la la LAAA!', sound: 'record' }), T('cookies', 'bonus', 1660, 370, 'climb in the cookie tin', { noise: 100, word: 'crunch!', sound: 'lick' }),
-        { id: 'cat2', type: 'rescue', x: 1420, y: G, art: 'basket', cat: 'midnight', verb: 'free the Sneaky Cat' }],
+        { id: 'cat2', type: 'rescue', x: 1420, y: G, art: 'basket', cat: 'midnight', verb: 'free the Sneaky Baby' }],
       guards: [{ type: 'grandma', x: 860, dir: 1 }, { type: 'dog', x: 2020, bed: 2020, dir: -1, a: 1500, b: 2200 }],
       decorate(c) {
         windowAt(c, 110, 100, 110, 110); portrait(c, 600, 110, 80, 90, 'leader'); A.lamp(c, 580, G); rug(c, 860, 170, ROSE); A.bunting(c, 980, 1210, 70); txt(c, '\u266a', 960, 150, 40, INK, 'center', 700); txt(c, '\u266b', 1100, 190, 34, INK, 'center', 700);

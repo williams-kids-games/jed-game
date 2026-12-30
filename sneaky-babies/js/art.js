@@ -1,4 +1,4 @@
-// Drawing code for Sneaky Cat Leader (cozy coloring-book style). All original art, drawn with canvas.
+// Drawing code for Sneaky Babies (cozy coloring-book style). All original art, drawn with canvas.
 
 import {INK,BL,PI2,st,fs,ell,rr,poly,line,sparkles,star,heart,CATS,cat,chibi,dog,dogBed,roomba,sofa,lamp,plant,sideTable,clock,bunting,catDoor,catSide,dogSide,baby,basket,hideBox,peekEyes,vase,bigPlant,fort,frame,V,R,E} from './cozy.js';
 export * from './cozy.js';

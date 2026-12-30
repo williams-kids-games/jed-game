@@ -1,4 +1,4 @@
-// game.js: Sneaky Cat. Runs every house, and hands over to map.js in the neighborhood.
+// game.js: Sneaky Babies. Runs every house, and hands over to map.js in the neighborhood.
 // Imports run first, but none of them add key listeners. The first thing this file does is
 // install the switch-bounce filter, BEFORE any other key listener exists.
 import { installDebounce } from './debounce.js';
@@ -41,12 +41,12 @@ const GUARD = {
 };
 const caveFloor = i => i - i % 3;   // there is a Cave every three floors: floor 1, 4, and in the tower also 7 and 10
 const CAUGHT = {
-  mom:    { say: 'Sneaky Cat, go back to your cave!', back: caveFloor, caption: 'Back to the Cave!' },
-  grandma:{ say: 'Oh my! Sneaky Cat, go back to your cave!', back: caveFloor, caption: 'Back to the Cave!' },
-  nana:   { say: 'Sneaky Cat, go back to your cave, dearie!', back: caveFloor, caption: 'Back to the Cave!' },
-  surfer: { say: 'Duuude! Sneaky Cat, go back to your cave!', back: caveFloor, caption: 'Back to the Cave!' },
-  butler: { say: 'Ahem. Sneaky Cat, kindly return to your cave!', back: caveFloor, caption: 'Back to the Cave!' },
-  farmer: { say: 'Well, I never! Sneaky Cat, go back to your cave!', back: caveFloor, caption: 'Back to the Cave!' },
+  mom:    { say: 'Sneaky Baby, go back to your cave!', back: caveFloor, caption: 'Back to the Cave!' },
+  grandma:{ say: 'Oh my! Sneaky Baby, go back to your cave!', back: caveFloor, caption: 'Back to the Cave!' },
+  nana:   { say: 'Sneaky Baby, go back to your cave, dearie!', back: caveFloor, caption: 'Back to the Cave!' },
+  surfer: { say: 'Duuude! Sneaky Baby, go back to your cave!', back: caveFloor, caption: 'Back to the Cave!' },
+  butler: { say: 'Ahem. Sneaky Baby, kindly return to your cave!', back: caveFloor, caption: 'Back to the Cave!' },
+  farmer: { say: 'Well, I never! Sneaky Baby, go back to your cave!', back: caveFloor, caption: 'Back to the Cave!' },
   kid:    { say: 'KITTIES!! COME CUDDLE!', back: i => i, caption: 'Back to the start of this floor!' },
   dog:    { say: 'WOOF! WOOF!', back: i => i, caption: 'Back to the start of this floor!' },
   roomba: { say: 'BEEP BOOP! INTRUDER!', back: i => Math.max(0, i - 1), caption: 'Bonk! Back down 1 floor.' },
@@ -220,7 +220,7 @@ function press(a) {
       break;
     }
     case 'win':
-      if (a === 'main' || a === 'start' || a === 'coin') { sfx.choose(); const all = S.firstWin && save.beaten.length === HOUSES.length; startHub(S.h, S.firstWin ? S.h + 1 : -1); if (all) toast('All six houses! The sneakiest cats in the whole neighborhood!', 7); }
+      if (a === 'main' || a === 'start' || a === 'coin') { sfx.choose(); const all = S.firstWin && save.beaten.length === HOUSES.length; startHub(S.h, S.firstWin ? S.h + 1 : -1); if (all) toast('All six houses! The sneakiest babies in the whole neighborhood!', 7); }
       if (a === 'second') { sfx.choose(); newGame(S.h); mode = 'play'; }
       break;
   }
@@ -311,7 +311,7 @@ function interact() {
   if (t.type === 'rescue') {
     if (S.crew.length < 4) { S.crew.push(CATS[t.cat]); save.crew = S.crew.map(c => KEYS.find(k => CATS[k] === c)); persist(); }
     S.stats.rescued++; sfx.rescue(); puff(t.x, t.y - 40, 14);
-    toast('A Sneaky Cat joined your crew!', 2.4); return;
+    toast('A Sneaky Baby joined your crew!', 2.4); return;
   }
   sfx.swat();
   if (t.fall) {
@@ -928,7 +928,7 @@ function nightBG() { skyBG(ctx, VW, VH); }
 function drawTitle() {
   nightBG();
   titleHouse(ctx, VW, VH);
-  bubbleTitle(ctx, 'Sneaky', 50, 92, 92); bubbleTitle(ctx, 'Cat', 50, 178, 92, '#ffd9df');
+  bubbleTitle(ctx, 'Sneaky', 50, 92, 92); bubbleTitle(ctx, 'Babies', 50, 178, 92, '#ffd9df');
   A.catSide(ctx, 505, 484, 1.15, CATS.leader, 1, 'stand'); A.catSide(ctx, 412, 486, 1.0, CATS.follower, 1, 'stand');
   menu(TITLE_ITEMS(), 230, 240, 280);
   txt(ctx, `${labelFor('main')} to choose   ·   ${labelFor('start')} to start   ·   or click`, 30, 512, 16, INK, 'left', 700);
@@ -1023,9 +1023,9 @@ function drawWin() {
   rr(ctx, 300, 108, 600, Math.max(64, lines.length * 26 + 22), 20, '#fffaf0', 4.5);
   lines.forEach((l, i) => txt(ctx, '• ' + l, 322, 132 + i * 26, 17, INK, 'left', 600));
   const sc = score(), y0 = 136 + Math.max(64, lines.length * 26 + 22);
-  const rows = [['Fish treats', s.treats * 10], ['Mischief jobs', s.jobs * 100], ['Bonus mischief', s.bonus * 75], ['Sneaky Cats freed', s.rescued * 150], [`Times caught (${s.caught})`, -s.caught * 50], ['Speed bonus', sc.timeBonus]];
+  const rows = [['Fish treats', s.treats * 10], ['Mischief jobs', s.jobs * 100], ['Bonus mischief', s.bonus * 75], ['Sneaky Babies freed', s.rescued * 150], [`Times caught (${s.caught})`, -s.caught * 50], ['Speed bonus', sc.timeBonus]];
   rows.forEach(([k, v], i) => { txt(ctx, k, 360, y0 + i * 21, 16, '#6d5560', 'left', 600); txt(ctx, (v >= 0 ? '+' : '') + v, 700, y0 + i * 21, 16, INK, 'right', 700); });
-  const rating = sc.total >= 1300 ? 'Legendary Sneaky Cats' : sc.total >= 800 ? 'Certified Menaces' : 'Tiny Troublemakers';
+  const rating = sc.total >= 1300 ? 'Legendary Sneaky Babies' : sc.total >= 800 ? 'Certified Menaces' : 'Tiny Troublemakers';
   txt(ctx, `Score ${sc.total}: ${rating}`, 560, y0 + rows.length * 21 + 10, 24, INK, 'center', 700);
   S.crew.forEach((c, i) => A.cat(ctx, 760 + i * 56 - (S.crew.length - 1) * 28 + 70, 500, .6, c, 'happy'));
   const b1 = `${labelFor('main')}: back outside`, b2 = `${labelFor('second')}: play again`;

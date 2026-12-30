@@ -279,7 +279,7 @@ function hud(c) {
   if (mode === 'walk') {
     if (U) return bar(c);
     if (nipT <= 0) { button(c, pillX(pick), pick.at[1] + 12, 'main', pickLabel(pick)); if (near !== pick) { const y = TOP[pick.id] - 8 + Math.sin(now * 6) * 7; poly(c, [[pick.x - 24, y - 34], [pick.x + 24, y - 34], [pick.x, y]], C.coral, 5); } }
-    if (hello > 0) { c.globalAlpha = Math.min(1, hello); rr(c, 540, 668, 520, 96, 34, '#fffaf0', 5); txt(c, 'Where to, Sneaky Cats?', 800, 700, 33, INK, 'center', 700); txt(c, `${moveName()}: pick a path. ${labelFor('main')}: go!`, 800, 737, 21, '#8a4a5a', 'center', 600); c.globalAlpha = 1; }
+    if (hello > 0) { c.globalAlpha = Math.min(1, hello); rr(c, 540, 668, 520, 96, 34, '#fffaf0', 5); txt(c, 'Where to, Sneaky Babies?', 800, 700, 33, INK, 'center', 700); txt(c, `${moveName()}: pick a path. ${labelFor('main')}: go!`, 800, 737, 21, '#8a4a5a', 'center', 600); c.globalAlpha = 1; }
   }
   if (mode === 'stage' || mode === 'boxes') { const t = mode === 'stage' ? 'Every button is a different cat. Sing!' : 'Press buttons to pop out!'; rr(c, 520, 664, 510, 98, 26, '#fffaf0', 5); txt(c, t, 775, 696, 27, INK, 'center', 700); txt(c, `${currentDevice() === 'stick' ? 'Four bottom buttons' : currentDevice() === 'keys' ? 'A  S  D  F' : 'Bottom buttons or A S D F'}, or tap. Down to leave.`, 775, 734, 20, '#8a4a5a', 'center', 600); }
   bar(c);

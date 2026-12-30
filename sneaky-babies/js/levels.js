@@ -63,7 +63,7 @@ export function makeFloors() {
       things: [
         { id: 'tp', type: 'job', x: 1730, y: 400, art: 'tp', verb: 'unroll the toilet paper', noise: 800, word: 'fwip fwip fwip!', sound: 'fwip' },
         { id: 'sock', type: 'bonus', x: 470, y: FLOOR_Y, art: 'sock', verb: 'steal the sock', noise: 150, word: 'yoink!', sound: 'yoink' },
-        { id: 'cat1', type: 'rescue', x: 1460, y: FLOOR_Y, art: 'basket', cat: 'stuck', verb: 'free the Sneaky Cat' },
+        { id: 'cat1', type: 'rescue', x: 1460, y: FLOOR_Y, art: 'basket', cat: 'stuck', verb: 'free the Sneaky Baby' },
       ],
       guards: [
         { type: 'baby', x: 690 },
@@ -90,7 +90,7 @@ export function makeFloors() {
       things: [
         { id: 'laptop', type: 'job', x: 930, y: 368, art: 'laptop', verb: 'sit on the laptop', noise: 150, word: 'jjjjjjjjjj', sound: 'typing', needsMomAway: true },
         { id: 'plant', type: 'bonus', x: 1722, y: 380, art: 'plant', verb: 'push the plant off', fall: 1, noise: 600, word: 'THUD!', sound: 'crash', col: '#ff9fb0' },
-        { id: 'cat2', type: 'rescue', x: 1990, y: FLOOR_Y, art: 'closet', cat: 'midnight', verb: 'free the Sneaky Cat' },
+        { id: 'cat2', type: 'rescue', x: 1990, y: FLOOR_Y, art: 'closet', cat: 'midnight', verb: 'free the Sneaky Baby' },
       ],
       guards: [
         { type: 'mom', x: 880, dir: 1, desk: 880, coffee: 1170 },   // works at her desk, turns around now and then, takes coffee breaks
