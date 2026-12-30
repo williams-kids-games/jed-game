@@ -1,190 +1,10 @@
-// levels.js: the house. One floor per screen height; each floor scrolls sideways.
+// levels.js: paints the background of a room: walls, floor, furniture and small cozy clutter.
+// The rooms themselves are in rooms.js.
 import * as A from './art.js';
 const { INK, C, V, R, E, SVG, rr, ell, line, poly, heart, star, txt, glow, st, leaf, flower, within, dots, plaid } = A;
 
 export const FLOOR_Y = 448;   // where feet stand on the floor
 export const CEIL_Y = 40;
-
-// Fish treats are placed by hand: a trail of fish always points at a path worth taking.
-const fishes = pts => pts.map(([x, y]) => ({ x, y }));
-
-// Fresh copy of the whole house for a new game.
-export function makeFloors() {
-  return [
-    {
-      name: 'Floor 1: Kitchen & Living Room', W: 2400, decor: 'f1',
-      entry: { x: 90, dir: 1 },
-      exit: { x0: 2240, x1: 2390, yMin: FLOOR_Y - 4, yMax: FLOOR_Y + 1, kind: 'stairs', verb: 'climb the stairs' },
-      jobLabel: 'Knock the vase off the fridge',
-      rooms: [{ x0: 0, x1: 1040, pat: 'stripes' }, { x0: 1040, x1: 2400, pat: 'hearts' }],
-      platforms: [
-        { x: 230, w: 112, y: 260, kind: 'fridge' },
-        { x: 360, w: 280, y: 362, kind: 'counter' },
-        { x: 720, w: 110, y: 280, kind: 'shelf' },
-        { x: 1128, w: 264, y: FLOOR_Y - 62, kind: 'sofa', sx: 1150, sw: 220 },
-        { x: 1150, w: 220, y: FLOOR_Y - 110, kind: 'none' },
-        { x: 1400, w: 92, y: 230, kind: 'bookshelf' },
-        { x: 1876, w: 88, y: FLOOR_Y - 62, kind: 'sidetable' },
-      ],
-      hides: [{ x0: 1128, x1: 1392, y0: 330, y1: FLOOR_Y + 2, what: 'behind the couch' }, { x0: 1862, x1: 1978, y0: 380, y1: FLOOR_Y + 2, what: 'by the little table' }],
-      boxes: [{ x: 1035, kind: 'box' }, { x: 1560, kind: 'basket' }, { x: 2110, kind: 'box' }],
-      squeaks: [{ x0: 860, x1: 980 }, { x0: 1690, x1: 1810 }],
-      glows: [[690, 170, 220], [1650, 240, 260], [2050, 180, 200]],
-      treats: fishes([[420, 316], [480, 316], [540, 316], [262, 214], [775, 234], [1035, 336], [1200, 340], [1260, 296], [1320, 340], [1446, 184], [1920, 340], [2110, 336]]),
-      things: [
-        { id: 'vase', type: 'job', x: 316, y: 260, art: 'vase', verb: 'swat the vase off', fall: 1, noise: 2400, word: 'CRASH!', sound: 'crash', col: '#8ec9f5' },
-        { id: 'butter', type: 'bonus', x: 600, y: 362, art: 'butter', verb: 'lick the butter', noise: 0, word: 'slurp!', sound: 'lick' },
-      ],
-      guards: [
-        { type: 'mom', x: 1700, dir: 1, a: 1190, b: 2060 },   // stays in the living room until a crash calls her over
-        { type: 'roomba', x: 760, dir: 1, a: 680, b: 1000 },   // alone in the kitchen: practice jumping over it
-      ],
-    },
-    {
-      name: 'Floor 2: Bathroom & Nursery', W: 2300, decor: 'f2',
-      entry: { x: 2190, dir: -1 },
-      exit: { x0: 30, x1: 150, yMin: 120, yMax: 141, kind: 'vent', verb: 'crawl into the vent' },
-      jobLabel: 'Unroll the toilet paper',
-      rooms: [{ x0: 0, x1: 1290, pat: 'hearts', style: ['#fbd6dc','#f4bcc8','#fdf1d0','#efc79b'] }, { x0: 1290, x1: 2300, pat: 'dots', style: ['#cdeae0','#ffffff','#e8f5fb','#a9d3e6'] }],
-      platforms: [
-        { x: 30, w: 120, y: 140, kind: 'ledge' },
-        { x: 150, w: 110, y: 240, kind: 'dresser' },
-        { x: 300, w: 130, y: 360, kind: 'changing' },
-        { x: 600, w: 180, y: 330, kind: 'crib' },
-        { x: 850, w: 110, y: 300, kind: 'shelf' },      // a path of shelves over the dog's patrol
-        { x: 1010, w: 110, y: 310, kind: 'shelf' },
-        { x: 1890, w: 220, y: 380, kind: 'tub' },
-      ],
-      hides: [{ x0: 600, x1: 780, y0: 400, y1: FLOOR_Y + 2, what: 'under the crib' }],
-      boxes: [{ x: 205, kind: 'box' }, { x: 1822, kind: 'basket' }, { x: 1160, kind: 'box' }],
-      squeaks: [{ x0: 1530, x1: 1600 }, { x0: 860, x1: 960 }],
-      glows: [[690, 150, 220], [1650, 150, 240]],
-      treats: fishes([[2000, 334], [1822, 336], [1160, 336], [1065, 264], [905, 254], [752, 284], [628, 284], [365, 314], [205, 194], [90, 94]]),
-      things: [
-        { id: 'tp', type: 'job', x: 1730, y: 400, art: 'tp', verb: 'unroll the toilet paper', noise: 800, word: 'fwip fwip fwip!', sound: 'fwip' },
-        { id: 'sock', type: 'bonus', x: 470, y: FLOOR_Y, art: 'sock', verb: 'steal the sock', noise: 150, word: 'yoink!', sound: 'yoink' },
-        { id: 'cat1', type: 'rescue', x: 1460, y: FLOOR_Y, art: 'basket', cat: 'stuck', verb: 'free the Sneaky Baby' },
-      ],
-      guards: [
-        { type: 'baby', x: 690 },
-        { type: 'dog', x: 1050, bed: 1050, dir: 1, a: 230, b: 1140 },
-      ],
-    },
-    {
-      name: 'Floor 3: Office & Bedroom', W: 2400, decor: 'f3',
-      entry: { x: 120, dir: 1, drop: true },
-      exit: { x0: 2250, x1: 2390, yMin: FLOOR_Y - 4, yMax: FLOOR_Y + 1, kind: 'ladder', verb: 'climb the ladder' },
-      jobLabel: "Sit on Mom's laptop",
-      rooms: [{ x0: 0, x1: 1210, pat: 'stars', style: ['#dce8c6','#f4f8e6','#f9d3b4','#e6ab82'] }, { x0: 1210, x1: 2400, pat: 'dots', style: ['#dcd2ef','#ffffff','#fdf1d0','#efc79b'] }],
-      platforms: [
-        { x: 760, w: 240, y: 368, kind: 'desk' },
-        { x: 1010, w: 90, y: 250, kind: 'bookshelf' },
-        { x: 1350, w: 300, y: 380, kind: 'bed' },
-        { x: 1680, w: 84, y: 380, kind: 'nightstand' },
-      ],
-      hides: [{ x0: 760, x1: 1000, y0: 400, y1: FLOOR_Y + 2, what: 'under the desk' }, { x0: 1350, x1: 1650, y0: 340, y1: 384, what: 'under the blanket' }],
-      boxes: [{ x: 340, kind: 'box' }, { x: 1840, kind: 'basket' }, { x: 620, kind: 'box' }],
-      squeaks: [{ x0: 1230, x1: 1330 }, { x0: 2080, x1: 2190 }],
-      glows: [[560, 170, 220], [1500, 200, 260]],
-      treats: fishes([[340, 336], [620, 336], [800, 322], [1055, 204], [1450, 334], [1500, 318], [1550, 334], [1840, 336], [2150, 400], [2200, 400]]),
-      things: [
-        { id: 'laptop', type: 'job', x: 930, y: 368, art: 'laptop', verb: 'sit on the laptop', noise: 150, word: 'jjjjjjjjjj', sound: 'typing', needsMomAway: true },
-        { id: 'plant', type: 'bonus', x: 1722, y: 380, art: 'plant', verb: 'push the plant off', fall: 1, noise: 600, word: 'THUD!', sound: 'crash', col: '#ff9fb0' },
-        { id: 'cat2', type: 'rescue', x: 1990, y: FLOOR_Y, art: 'closet', cat: 'midnight', verb: 'free the Sneaky Baby' },
-      ],
-      guards: [
-        { type: 'mom', x: 880, dir: 1, desk: 880, coffee: 1170 },   // works at her desk, turns around now and then, takes coffee breaks
-        { type: 'roomba', x: 1800, dir: 1, a: 1250, b: 2200 },
-      ],
-    },
-    {
-      name: "Floor 4: Kids' Bedroom & Craft Room", W: 2400, decor: 'f4', halfway: true,
-      entry: { x: 2300, dir: -1 },
-      exit: { x0: 20, x1: 170, yMin: FLOOR_Y - 4, yMax: FLOOR_Y + 1, kind: 'stairs', verb: 'climb the stairs', gateRight: true },
-      jobLabel: 'Topple the block tower',
-      rooms: [{ x0: 0, x1: 1210, pat: 'stars', style: ['#cfe5f6','#ffffff','#fbe3a4','#eec46a'] }, { x0: 1210, x1: 2400, pat: 'dots', style: ['#fbdcc4','#fff3e4','#a9dcc6','#7fc0a8'] }],
-      platforms: [
-        { x: 1800, w: 240, y: 372, kind: 'desk' },
-        { x: 1500, w: 110, y: 290, kind: 'shelf' },
-        { x: 980, w: 150, y: 400, kind: 'bouncebed', bounce: true },
-        { x: 750, w: 176, y: 200, kind: 'ledge' },
-      ],
-      hides: [{ x0: 590, x1: 730, y0: FLOOR_Y - 2, y1: FLOOR_Y + 2, what: 'in the blanket fort', fort: 660 }],
-      boxes: [{ x: 2080, kind: 'box' }, { x: 1400, kind: 'basket' }, { x: 880, kind: 'box' }],
-      squeaks: [{ x0: 2160, x1: 2230 }],
-      glows: [[1900, 200, 260], [300, 200, 200]],
-      treats: fishes([[2080, 336], [1850, 326], [1990, 326], [1555, 244], [1400, 336], [1062, 330], [1045, 262], [1010, 204], [960, 164], [900, 150], [760, 154], [660, 400], [300, 400], [250, 400]]),
-      things: [
-        { id: 'blocks', type: 'job', x: 820, y: 200, art: 'blocks', verb: 'topple the tower', fall: 1, noise: 1200, word: 'CLATTER!', sound: 'crash', col: '#ffe59a' },
-        { id: 'crayons', type: 'bonus', x: 1920, y: 372, art: 'crayons', verb: 'scatter the crayons', noise: 200, word: 'skitter!', sound: 'fwip' },
-      ],
-      guards: [
-        { type: 'kid', x: 370, mid: 850, amp: 330 },   // awake in the top bunk, sweeping a flashlight over the floor
-      ],
-    },
-    {
-      name: 'Floor 5: Library & Music Room', W: 2400, decor: 'f5',
-      entry: { x: 90, dir: 1 },
-      exit: { x0: 2250, x1: 2370, yMin: 120, yMax: 141, kind: 'vent', verb: 'crawl into the vent' },
-      jobLabel: 'Walk across the piano keys',
-      rooms: [{ x0: 0, x1: 1200, pat: 'stripes', style: ['#fae0b8','#eebf8c','#e9a68c','#cc7a5a'] }, { x0: 1200, x1: 2400, pat: 'stars', style: ['#cfd3f0','#ffffff','#fbd0d8','#f1a9b8'] }],
-      platforms: [
-        { x: 300, w: 92, y: 300, kind: 'bookshelf' },
-        { x: 460, w: 92, y: 230, kind: 'bookshelf' },
-        { x: 620, w: 92, y: 160, kind: 'bookshelf' },
-        { x: 760, w: 320, y: 160, kind: 'ledge' },
-        { x: 1450, w: 260, y: 360, kind: 'piano', keys: true },
-        { x: 1760, w: 110, y: 290, kind: 'shelf' },
-        { x: 1920, w: 92, y: 220, kind: 'bookshelf' },
-        { x: 2080, w: 110, y: 180, kind: 'shelf' },
-        { x: 2250, w: 120, y: 140, kind: 'ledge' },
-      ],
-      hides: [],
-      boxes: [{ x: 200, kind: 'box' }, { x: 1300, kind: 'basket' }, { x: 1130, kind: 'box' }],
-      squeaks: [{ x0: 980, x1: 1070 }],
-      glows: [[900, 250, 260], [1580, 200, 260]],
-      treats: fishes([[200, 336], [346, 254], [506, 184], [666, 114], [820, 114], [900, 114], [1300, 336], [1500, 314], [1580, 314], [1660, 314], [1815, 244], [1966, 174], [2135, 134], [2310, 94]]),
-      things: [
-        { id: 'piano', type: 'job', x: 1580, y: 360, art: 'none', auto: true, word: 'PLINK PLONK!' },
-        { id: 'globe', type: 'bonus', x: 1030, y: 160, art: 'globe', verb: 'push the globe off', fall: 1, noise: 700, word: 'BONK!', sound: 'crash', col: '#cfe8f7' },
-      ],
-      guards: [
-        { type: 'grandma', x: 880, dir: 1 },                           // dozing in her rocking chair: tiptoe past, or go over
-        { type: 'dog', x: 2100, bed: 2100, dir: -1, a: 1260, b: 2200 },
-      ],
-    },
-    {
-      name: 'Floor 6: Greenhouse & Sunroom', W: 2400, decor: 'f6',
-      entry: { x: 2300, dir: -1, drop: true },
-      exit: { x0: 20, x1: 160, yMin: FLOOR_Y - 4, yMax: FLOOR_Y + 1, kind: 'ladder', verb: 'climb to the roof' },
-      jobLabel: 'Dig up the big plant',
-      rooms: [{ x0: 0, x1: 1200, pat: 'panes' }, { x0: 1200, x1: 2400, pat: 'hearts', style: ['#fdeeb4','#f8d987','#cfe8b8','#9fcb8c'] }],
-      platforms: [
-        { x: 2050, w: 110, y: 300, kind: 'shelf' },
-        { x: 1876, w: 88, y: FLOOR_Y - 62, kind: 'sidetable' },
-        { x: 1478, w: 264, y: FLOOR_Y - 62, kind: 'sofa', sx: 1500, sw: 220 },
-        { x: 1500, w: 220, y: FLOOR_Y - 110, kind: 'none' },
-        { x: 920, w: 220, y: 370, kind: 'bench' },
-        { x: 600, w: 110, y: 290, kind: 'shelf' },
-      ],
-      hides: [{ x0: 1478, x1: 1742, y0: 330, y1: FLOOR_Y + 2, what: 'behind the couch' }, { x0: 1862, x1: 1978, y0: 380, y1: FLOOR_Y + 2, what: 'by the little table' }],
-      boxes: [{ x: 2180, kind: 'basket' }, { x: 1250, kind: 'box' }, { x: 660, kind: 'box' }],
-      squeaks: [{ x0: 1000, x1: 1090 }],
-      sprinklers: [{ x: 820, w: 70 }],
-      glows: [[1700, 200, 260], [500, 160, 240]],
-      treats: fishes([[2180, 336], [2105, 254], [1920, 340], [1560, 292], [1610, 278], [1660, 292], [1250, 336], [980, 324], [1080, 324], [660, 336], [655, 244], [240, 400], [200, 400]]),
-      things: [
-        { id: 'bigplant', type: 'job', x: 380, y: FLOOR_Y, art: 'bigplant', verb: 'dig up the plant', noise: 320, word: 'dig dig dig!', sound: 'fwip' },
-        { id: 'flowers', type: 'bonus', x: 1030, y: 370, art: 'flowers', verb: 'nibble the flowers', noise: 0, word: 'nom nom!', sound: 'lick' },
-      ],
-      guards: [
-        { type: 'mom', x: 1800, dir: -1, a: 1290, b: 1860 },   // b stops short so she can never see the spot where you drop in
-        { type: 'roomba', x: 1500, dir: 1, a: 1300, b: 2000 },
-        { type: 'dog', x: 520, bed: 520, dir: 1, a: 520, b: 1100 },
-      ],
-    },
-  ];
-}
 
 // ---------- background (drawn once per floor) ----------
 const wallStyle = {   // plank / paper colors: [wall, line or motif, lower panel, panel line]
@@ -342,11 +162,10 @@ function furniture(c, p) {
   }
 }
 
-function exitArt(c, F) {
-  const e = F.exit, w = e.x1 - e.x0;
-  if (e.kind === 'stairs') { for (let i = 8; i >= 0; i--) { const sx = e.x0 + 10 + i * 4, sw = w - 20 - i * 8, sy = FLOOR_Y - 14 - i * 44; V(c, R(sx + 5, sy + 8, sw - 10, 40, 2), C.white, 4); V(c, R(sx, sy, sw, 15, 5), i % 2 ? C.terra : C.wood, 4.6); V(c, R(sx + sw * .28, sy - 1, sw * .44, 12, 3), C.coral, 0); } }
-  if (e.kind === 'vent') { V(c, R(e.x0 - 6, 60, w + 12, 78, 12), '#dfe2f6', 5); V(c, R(e.x0 + 6, 72, w - 12, 54, 7), '#6d5678', 4.4); }
-  if (e.kind === 'ladder') V(c, R(e.x0, CEIL_Y - 6, w, 22, 5), C.terraD, 4.8);
+function exitArt(c, F) {   // a doorway into the next room
+  const x = F.exit.x;
+  V(c, R(x - 62, 236, 124, 212, [40, 40, 0, 0]), C.terra, 5); V(c, R(x - 48, 250, 96, 198, [30, 30, 0, 0]), '#ffe9b0', 4.6, { matte: 1 });
+  A.glow(c, x, 400, 90, 'rgba(255,255,255,.7)'); star(c, x, 262, 9, C.butter, 3.6);
 }
 
 export function buildBG(F, dpr) {
@@ -357,58 +176,6 @@ export function buildBG(F, dpr) {
   // leafy garlands along the ceiling, drooping down beside the arches and corners
   const vines = F.vines || [[14, 300, 7], [F.rooms[0].x1 - 330, F.rooms[0].x1 - 60, 0], [F.rooms[0].x1 + 60, F.rooms[0].x1 + 300, 0], [F.W - 330, F.W - 20, 0]];
   vines.forEach(([a, b, d], i) => A.vine(c, a, b, 42, i + 3 + F.W % 7, [C.pink, C.coral, C.butter, '#fff'][i % 4], d));
-  const picture = (x, y, w, h, bg, f) => { A.frame(c, x, y, w, h, bg); f(x + w / 2, y + h / 2); };
-  if (F.decor === 'f1') {
-    A.catDoor(c, 58, FLOOR_Y); D.hook(c, 160, 170); windowAt(c, 470, 112, 130, 116); A.bunting(c, 330, 460, 90);
-    // plate rack by the window, clock, jars
-    V(c, R(612, 196, 92, 11, 5), C.terra, 4.6); D.jar(c, 632, 196, C.coral); D.mug(c, 662, 196, C.mint); D.mug(c, 688, 196, C.butter); A.clock(c, 660, 134);
-    D.teapot(c, 400, 362); D.jar(c, 446, 362, C.teal); D.mushroom(c, 500, 362);
-    picture(850, 130, 84, 74, C.sky, (x, y) => { flower(c, x, y, 15, C.white, C.gold, 3); }); 
-    D.rug(c, 540, 460, 150, C.coral, C.pink);
-    picture(1190, 130, 96, 100, C.mint, (x, y) => heart(c, x, y, 20, C.coral, 4)); picture(1304, 146, 66, 76, C.butter, (x, y) => star(c, x, y, 16, '#fff', 4));
-    D.rug(c, 1260, 460, 190, C.gold, C.butter); D.bunny(c, 1520, FLOOR_Y, .95); A.lamp(c, 1650, FLOOR_Y); A.clock(c, 1895, 170); D.mirror(c, 1780, 150); D.yarn(c, 1720, FLOOR_Y, C.coral);
-    windowAt(c, 1990, 112, 140, 116); D.pennants(c, 1420, 1700, 76); A.plant(c, 2185, FLOOR_Y, .95); D.slippers(c, 2030, FLOOR_Y);
-  }
-  if (F.decor === 'f2') {
-    windowAt(c, 400, 122); windowAt(c, 1500, 112, 120, 106); A.bunting(c, 820, 1170, 74); D.hook(c, 1385, 170);
-    // toilet
-    V(c, R(1600, 318, 50, 58, 9), C.white, 5); V(c, R(1596, 312, 58, 13, 6), C.pink, 4.6); ell(c, 1640, 336, 4, 3.4, C.butter, 3); V(c, SVG(`M1604 392L1658 392Q1656 418 1640 426L1642 ${FLOOR_Y}L1610 ${FLOOR_Y}L1612 426Q1604 414 1604 392Z`, 40), C.white, 4.8); V(c, E(1633, 388, 34, 11), C.pink, 4.8);
-    V(c, R(1702, 384, 44, 9, 4), '#dfe2f6', 4); D.mirror(c, 2060, 134); D.rug(c, 1990, 462, 130, C.sky, '#cdeaf6'); D.cactus(c, 2235, FLOOR_Y, 1);
-    picture(960, 156, 78, 84, C.butter, (x, y) => heart(c, x, y, 16, C.coral, 4)); A.dogBed(c, 1050, FLOOR_Y, .72); D.bunny(c, 520, FLOOR_Y, 1); D.rug(c, 690, 460, 130, C.pink, C.blush); D.stack(c, 940, FLOOR_Y, 2);
-  }
-  if (F.decor === 'f3') {
-    windowAt(c, 300, 112, 130, 114); A.clock(c, 640, 150); picture(470, 140, 90, 80, C.sky, (x, y) => D.fishbowl(c, x, y + 22, .8)); D.hook(c, 170, 170); D.stack(c, 700, FLOOR_Y, 4); D.pennants(c, 740, 980, 76); D.rug(c, 860, 460, 170, C.teal, '#8fcfcf');
-    windowAt(c, 1780, 112, 120, 110); picture(1430, 124, 100, 96, C.butter, (x, y) => star(c, x, y, 20, '#fff', 4)); A.lamp(c, 1306, FLOOR_Y); D.mirror(c, 1722, 160); D.rug(c, 1500, 460, 190, C.gold, C.butter); D.socks(c, 1590, FLOOR_Y); D.bunny(c, 2160, FLOOR_Y, .95);
-    // wardrobe with a cat inside
-    V(c, R(1920, 146, 142, 302, [22, 22, 6, 6]), C.pink, 5); V(c, R(1934, 162, 114, 278, [14, 14, 4, 4]), '#6d5678', 4.4, { matte: 1 }); line(c, [[1936, 186], [2046, 186]], 5, C.terra);
-    [[1956, C.coral], [1984, C.butter], [2012, C.teal], [2034, C.lilac]].forEach(([x, k]) => V(c, SVG(`M${x - 6} 190L${x + 6} 190L${x + 15} 206L${x + 12} 268q-6 6 -12 0q-6 6 -12 0L${x - 15} 206Z`, 20), k, 4)); heart(c, 1991, 152, 7, C.coral, 3);
-    // desk chair and coffee corner
-    V(c, R(864, FLOOR_Y - 64, 12, 64, 4), C.terraD, 4); V(c, R(902, FLOOR_Y - 64, 12, 64, 4), C.terraD, 4); V(c, R(854, FLOOR_Y - 74, 70, 18, 9), C.coral, 4.6);
-    V(c, R(1134, FLOOR_Y - 62, 72, 62, 6), C.butter, 4.8); V(c, R(1128, FLOOR_Y - 68, 84, 13, 6), C.butter, 4.6); V(c, R(1148, FLOOR_Y - 112, 44, 44, 8), C.coral, 4.6); V(c, R(1158, FLOOR_Y - 94, 24, 26, 4), '#7d5a66', 3.8); D.mug(c, 1168, FLOOR_Y - 68, C.white);
-  }
-  if (F.decor === 'f4') {
-    windowAt(c, 1300, 112); windowAt(c, 560, 104, 110, 104); A.bunting(c, 1690, 2090, 72); picture(2150, 132, 86, 90, C.blush, (x, y) => star(c, x, y, 18, C.butter, 4));
-    D.pennants(c, 190, 520, 72); D.pennants(c, 920, 1140, 72); D.rug(c, 860, 460, 190, C.blue, C.sky); D.yarn(c, 1480, FLOOR_Y, C.teal); D.yarn(c, 1770, FLOOR_Y, C.butter); D.rug(c, 1920, 460, 180, C.lilac, '#e4d8f3');
-    // craft wall: thread rack
-    V(c, R(1450, 128, 130, 12, 5), C.terra, 4.4); [C.coral, C.butter, C.teal, C.lilac, C.leaf].forEach((k, i) => { V(c, R(1460 + i * 24, 102, 16, 24, 3), k, 3.8); V(c, R(1457 + i * 24, 98, 22, 6, 3), C.cream, 3.4); });
-    // bunk bed (the kid is up top)
-    for (const px of [246, 486]) V(c, R(px, 214, 18, 234, [9, 9, 3, 3]), C.terra, 4.8);
-    for (const [yy, k] of [[290, C.blue], [400, C.coral]]) { V(c, R(262, yy - 20, 226, 24, 9), C.white, 4.4); A.pillow(c, 292, yy - 26, 48, 26, C.butter, -.05); V(c, R(322, yy - 24, 166, 30, 9), k, 4.6, { pat: within(320, yy - 26, 170, 36, dots('#fff', 17, 2.2)) }); V(c, R(248, yy + 2, 254, 17, 5), C.terra, 4.8); }
-    for (let ly = 324; ly < 400; ly += 24) V(c, R(462, ly, 26, 7, 3), C.terra, 3.6);
-    A.fort(c, 660, FLOOR_Y, 156); D.bunny(c, 1165, FLOOR_Y, .9);
-    // the halfway Cave
-    V(c, R(2186, FLOOR_Y - 68, 108, 68, 5), '#e9b273', 5); V(c, R(2210, FLOOR_Y - 42, 60, 42, [30, 30, 0, 0]), '#6d5678', 4.4); A.txt(c, 'CAVE 2', 2240, FLOOR_Y - 54, 14, INK, 'center', 700);
-  }
-  if (F.decor === 'f5') {
-    windowAt(c, 90, 112, 120, 106); A.lamp(c, 990, FLOOR_Y); A.clock(c, 1300, 160); picture(1352, 134, 84, 92, C.butter, (x, y) => A.txt(c, '\u266A', x, y, 42, C.coral, 'center', 700));
-    windowAt(c, 1580, 96, 130, 106); D.rug(c, 880, 460, 160, C.coral, C.pink); A.dogBed(c, 2100, FLOOR_Y, .72); D.stack(c, 742, FLOOR_Y, 4); D.yarn(c, 800, FLOOR_Y, C.blue); D.rug(c, 1580, 460, 170, C.lilac, '#e4d8f3'); D.pennants(c, 1740, 2040, 72); D.mushroom(c, 1400, FLOOR_Y); D.bunny(c, 860, 160, .7);
-    D.fishbowl(c, 960, 160, .7); picture(820, 214, 100, 80, C.mint, (x, y) => flower(c, x, y, 18, C.white, C.gold, 3));
-  }
-  if (F.decor === 'f6') {
-    windowAt(c, 1620, 110, 150, 114); windowAt(c, 2210, 112, 110, 104); A.lamp(c, 1800, FLOOR_Y); A.dogBed(c, 520, FLOOR_Y, .72); D.rug(c, 1610, 460, 190, C.leafD, C.leaf); D.pennants(c, 1300, 1560, 76); picture(1400, 160, 90, 84, C.sky, (x, y) => flower(c, x, y, 18, C.pink, C.butter, 3));
-    for (const [hx, hy] of [[200, 150], [470, 130], [1050, 140], [760, 120]]) { line(c, [[hx - 14, hy], [hx, CEIL_Y + 6], [hx + 14, hy]], 3); A.plant(c, hx, hy + 24, .62); }
-    A.plant(c, 190, FLOOR_Y, 1.05); A.plant(c, 2350, FLOOR_Y, .9); D.cactus(c, 760, FLOOR_Y, 1.2); D.mushroom(c, 1140, FLOOR_Y); D.stack(c, 1990, FLOOR_Y, 3); D.bunny(c, 1460, FLOOR_Y, .9);
-  }
   if (F.decorate) F.decorate(c);
   for (const p of F.platforms) if (p.kind !== 'none') { ell(c, p.x + p.w / 2, FLOOR_Y + 1, p.y > 150 && !['shelf', 'ledge'].includes(p.kind) ? p.w * .56 : 0, 6, 'rgba(150,70,70,.25)', 0); furniture(c, p); }
   for (const s of F.squeaks) { V(c, R(s.x0, 440, s.x1 - s.x0, 23, 3), C.terraD, 4.4); line(c, [[s.x0 + 14, 450], [s.x0 + 40, 452]], 2.4, '#a85a44'); line(c, [[s.x1 - 46, 453], [s.x1 - 16, 451]], 2.4, '#a85a44'); for (const e of [s.x0 + 6, s.x1 - 6]) ell(c, e, 446, 1.8, 1.8, INK, 0); A.squeak(c, (s.x0 + s.x1) / 2, 440); }

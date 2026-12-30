@@ -1,7 +1,9 @@
 // Drawing code for Sneaky Babies (cozy coloring-book style). All original art, drawn with canvas.
 
-import {INK,BL,PI2,st,fs,ell,rr,poly,line,sparkles,star,heart,CATS,cat,chibi,dog,dogBed,roomba,sofa,lamp,plant,sideTable,clock,bunting,catDoor,catSide,dogSide,baby,basket,hideBox,peekEyes,vase,bigPlant,fort,frame,V,R,E} from './cozy.js';
+import {INK,BL,PI2,st,fs,ell,rr,poly,line,sparkles,star,heart,chibi,dog,dogBed,roomba,sofa,lamp,plant,sideTable,clock,bunting,dogSide,baby,basket,hideBox,vase,bigPlant,fort,frame,V,R,E} from './cozy.js';
 export * from './cozy.js';
+import {BABIES,babyCrawl} from './babies.js';
+export * from './babies.js';
 const txt=(c,s,x,y,size,col=INK,al='center',w=600)=>{c.font=`${w} ${size}px Fredoka, sans-serif`;c.fillStyle=col;c.textAlign=al;c.textBaseline='middle';c.fillText(s,x,y);};
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 
@@ -17,7 +19,6 @@ function carrier(c,x,y,s){c.save();c.translate(x,y);c.scale(s,s);rr(c,-46,-60,92
 function coffeeTable(c,x,y,w){rr(c,x+10,y-36,12,36,4,'#e39a76',4);rr(c,x+w-22,y-36,12,36,4,'#e39a76',4);rr(c,x,y-56,w,24,12,'#efb891',5);rr(c,x+w*.3,y-74,40,20,6,'#fff',4);ell(c,x+w*.7,y-66,14,10,'#f6a9ba',4);}
 
 /* ---------- HUD ---------- */
-function crew(c,x,y){rr(c,x,y,184,52,26,'#fffaf0',4.5);const cs=[CATS.leader,CATS.follower];for(let i=0;i<4;i++){const cx=x+30+i*42;if(i<2){c.save();c.beginPath();c.rect(cx-22,y+4,44,44);c.clip();cat(c,cx,y+54,.46,cs[i],'happy');c.restore();}else ell(c,cx,y+26,14,14,null,3);}}
 function prompt(c,x,y,col,label,act){c.font='600 18px Fredoka, sans-serif';const w=c.measureText(label+' '+act).width+60;rr(c,x-w/2,y,w,40,20,'#fffaf0',4.5);ell(c,x-w/2+22,y+20,11,11,col,3.5);txt(c,label,x-w/2+40,y+21,18,INK,'left',700);txt(c,act,x-w/2+46+c.measureText(label).width,y+21,18,'#6d5560','left',600);}
 function squeak(c,x,y){line(c,[[x-8,y-10],[x-14,y-20]],3);line(c,[[x,y-12],[x,y-24]],3);line(c,[[x+8,y-10],[x+14,y-20]],3);}
 function glow(c,x,y,r,col){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'rgba(255,240,180,0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);}
@@ -30,17 +31,17 @@ function drawG(c){
   c.fillStyle='#cdbfe0';c.fillRect(0,-30,960,600);sparkles(c,960,430,18);
   rr(c,24,18,912,394,30,'#fffaf0',5);
   rr(c,420,4,120,28,6,'rgba(255,179,198,.85)',0);
-  txt(c,'Humans can only see straight ahead!',480,64,32,INK,'center',700);
-  const panels=[['Behind her: safe',0],['Up high: safe',1],['In front: spotted!',2]];
+  txt(c,'Grown-ups only look straight ahead!',480,64,32,INK,'center',700);
+  const panels=[['Behind her: safe',0],['Under a table: safe',1],['In front: spotted!',2]];
   panels.forEach(([t,i])=>{const x0=50+i*294,cx=x0+140;
     rr(c,x0,98,280,250,20,['#e3f6ee','#e3f6ee','#ffe4ea'][i],4.5);
     rr(c,x0,300,280,48,[0,0,20,20],'#efb891',4.5);
     const gg=c.createRadialGradient(cx+60,302,5,cx+60,302,80);gg.addColorStop(0,'rgba(255,236,150,.7)');gg.addColorStop(1,'rgba(255,236,150,0)');c.save();c.translate(cx+60,302);c.scale(1,.2);c.translate(-cx-60,-302);c.fillStyle=gg;c.beginPath();c.arc(cx+60,302,80,0,PI2);c.fill();c.restore();
-    if(i===1){rr(c,x0+150,196,110,12,6,'#e39a76',4);}
+    
     chibi(c,cx-10,302,.55,1,i===2?'shout':'smile');
-    if(i===0)catSide(c,x0+50,302,.62,CATS.leader,1,'crouch');
-    if(i===1)catSide(c,x0+210,196,.6,CATS.leader,-1,'crouch');
-    if(i===2){catSide(c,x0+226,302,.62,CATS.leader,-1,'stand');ell(c,cx+12,148,20,18,'#fff',4);txt(c,'!',cx+12,149,26,'#ff5a5f','center',700);}
+    if(i===0)babyCrawl(c,x0+50,302,.62,BABIES.leader,1,'crouch');
+    if(i===1){babyCrawl(c,x0+212,302,.6,BABIES.leader,-1,'stand');for(const l of [164,254])rr(c,x0+l,216,9,86,3,'#cc7a5a',4);rr(c,x0+152,206,122,13,6,'#e39a76',4);}
+    if(i===2){babyCrawl(c,x0+226,302,.62,BABIES.leader,-1,'stand');ell(c,cx+12,148,20,18,'#fff',4);txt(c,'!',cx+12,149,26,'#ff5a5f','center',700);}
     if(i<2){ell(c,cx+12,148,18,16,'#fff',3.5);txt(c,'♪',cx+12,149,20,INK,'center',700);}
     const ok=i<2;ell(c,x0+250,126,16,16,ok?'#9fdc9a':'#ff8a8a',3.5);
     if(ok)line(c,[[x0+243,126],[x0+249,132],[x0+258,120]],3.5);else{line(c,[[x0+244,120],[x0+256,132]],3.5);line(c,[[x0+256,120],[x0+244,132]],3.5);}
@@ -102,4 +103,4 @@ function sprinkler(c,x,on,warn,t){
   ell(c,x,452,74,9,on?'rgba(142,201,245,.75)':'rgba(142,201,245,.4)',on?3:2);
 }
 
-export {FARMER,txt,bubble,cucumber,tp,spray,carrier,coffeeTable,crew,prompt,squeak,glow,zigzag,drawG,laptop,butter,sock,tpRibbon,shards,meterBubble,fish,kid,grandma,blocks,crayons,globe,flowers,sprinkler};
+export {FARMER,txt,bubble,cucumber,tp,spray,carrier,coffeeTable,prompt,squeak,glow,zigzag,drawG,laptop,butter,sock,tpRibbon,shards,meterBubble,fish,kid,grandma,blocks,crayons,globe,flowers,sprinkler};

@@ -1,4 +1,4 @@
-// cozy.js: the cozy coloring-book look. Brush kit, characters and furniture. All original art, drawn with canvas.
+// cozy.js: the cozy coloring-book look. Brush kit, characters and furniture. (The babies are in babies.js.) All original art, drawn with canvas.
 // The look: thin warm maroon outlines, a darker "second marker" shade on the lower right of every shape,
 // a small white gloss line on the upper left, and patterns (dots, plaid, scallops) on fabric.
 export const INK = '#4a2027', BL = '#f59a9c';
@@ -53,7 +53,7 @@ export const ell = (c, x, y, rx, ry, f, lw = 5) => V(c, E(x, y, rx, ry), f, lw);
 export const rr = (c, x, y, w, h, r, f, lw = 5) => V(c, R(x, y, w, h, r), f, lw);
 export const poly = (c, p, f, lw = 5) => V(c, PG(p), f, lw);
 export const line = (c, p, lw = 4, col = INK) => { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.lineWidth = lw * (col === INK ? LW : .8); c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); };
-const curve = (c, d, lw = 4, col = INK) => { ink(c, lw, col); c.stroke(new Path2D(d)); };
+export const curve = (c, d, lw = 4, col = INK) => { ink(c, lw, col); c.stroke(new Path2D(d)); };
 function tube(c, d, col, w, lw = 5, tip) {
   const p = new Path2D(d); c.lineCap = 'round'; c.lineJoin = 'round';
   c.strokeStyle = INK; c.lineWidth = w + lw * LW * 2; c.stroke(p);
@@ -116,88 +116,7 @@ export function bigPlant(c, x, y, s = 1, dug) {
   pot(c, 34, 72, C.blue); if (dug) ell(c, 0, -78, 28, 5, '#a8734f', 3); c.restore();
 }
 
-/* ---------- cats ---------- */
-export const CATS = {
-  leader:   { fur: '#f8ab5c', belly: '#fff3dc', ear: '#f59aa0', stripe: '#dd7f38', band: '#e9505f' },
-  follower: { fur: '#bcc3dc', belly: '#f7f5fc', ear: '#f59aa0', stripe: '#8890b6' },
-  stuck:    { fur: '#fffaf2', belly: '#ffffff', ear: '#f59aa0', patch: '#6b4a4a' },
-  midnight: { fur: '#7d7494', belly: '#c4bbd6', ear: '#f59aa0', stripe: '#5d5575' },
-};
-const headPath = (x, y, w, h) => SVG(`M${x - w} ${y + h * .22}C${x - w} ${y - h * .72} ${x - w * .58} ${y - h} ${x} ${y - h}C${x + w * .58} ${y - h} ${x + w} ${y - h * .72} ${x + w} ${y + h * .22}C${x + w} ${y + h * .82} ${x + w * .58} ${y + h} ${x} ${y + h}C${x - w * .58} ${y + h} ${x - w} ${y + h * .82} ${x - w} ${y + h * .22}Z`, h * 2, w * .8);
-const earPath = (ax, ay, tx, ty, bx, by) => { const m = (a, b, t) => a + (b - a) * t; return SVG(`M${ax} ${ay}L${m(ax, tx, .8)} ${m(ay, ty, .8)}Q${tx} ${ty} ${m(bx, tx, .8)} ${m(by, ty, .8)}L${bx} ${by}Z`, 16); };
-// A cat's whole head. w = half width. look = -1..1 turns the face.
-function catHead(c, x, y, w, o, mood = 'happy', look = 0, back = 0) {
-  const h = w * .8, k = w / 36, fx = x + look * w * .24, t = performance.now() / 1000;
-  for (const s of [-1, 1]) {
-    const sx = s * (1 - look * s * .1);
-    V(c, earPath(x + sx * w * .86, y - h * .3, x + sx * w * (.84 + back * .3), y - h * (1.62 - back * .5), x + sx * w * .2, y - h * .86), o.patch && s < 0 ? o.patch : o.fur, 5.4 * k);
-    c.save(); c.globalAlpha = .95; V(c, earPath(x + sx * w * .74, y - h * .5, x + sx * w * (.77 + back * .28), y - h * (1.36 - back * .5), x + sx * w * .36, y - h * .84), o.ear, 0); c.restore();
-  }
-  const hp = headPath(x, y, w, h);
-  V(c, hp, o.fur, 5.6 * k, { pat: c => {
-    if (o.patch) { V(c, E(x - w * .72, y - h * .62, w * .62, h * .66, .3), o.patch, 0); }
-    if (o.stripe) {
-      c.fillStyle = o.stripe; const S = (d) => c.fill(new Path2D(d));
-      for (const [dx, l] of [[-9, 11], [0, 15], [9, 11]]) S(`M${fx + (dx - 2.8) * k} ${y - h - 2}L${fx + (dx + 2.8) * k} ${y - h - 2}Q${fx + (dx + 1.6) * k} ${y - h + l * .7 * k} ${fx + dx * .9 * k} ${y - h + l * k}Q${fx + (dx - 1.6) * k} ${y - h + l * .7 * k} ${fx + (dx - 2.8) * k} ${y - h - 2}Z`);
-      for (const s of [-1, 1]) for (const yy of [2, 11]) S(`M${x + s * (w + 2)} ${y + (yy - 2.4) * k}L${x + s * (w + 2)} ${y + (yy + 2.8) * k}Q${x + s * (w - 6 * k)} ${y + (yy + 1.4) * k} ${x + s * (w - 9 * k)} ${y + yy * k}Z`);
-    }
-    c.fillStyle = o.belly; c.beginPath(); c.ellipse(fx, y + h * .56, w * .36, h * .36, 0, 0, PI2); c.fill();
-  } });
-  // big round blush, wide-set shiny eyes, tiny nose
-  const ey = y + h * .16, ex = w * .45;
-  c.save(); c.clip(hp); for (const s of [-1, 1]) ell(c, fx + s * w * .69, y + h * .5, 6.2 * k, 5 * k, BL, 0); c.restore();
-  const blink = mood !== 'sad' && (t + x * .01) % 4.2 < .13;
-  for (const s of [-1, 1]) {
-    const px = fx + s * ex;
-    if (mood === 'sleep' || blink) curve(c, `M${px - 5 * k} ${ey}Q${px} ${ey + 5 * k} ${px + 5 * k} ${ey}`, 4 * k);
-    else { ell(c, px, ey, 4.6 * k, 5.6 * k, '#35161c', 0); ell(c, px + 1.5 * k, ey - 2 * k, 1.9 * k, 1.9 * k, '#fff', 0); ell(c, px - 1.4 * k, ey + 2.2 * k, 1 * k, 1 * k, '#fff', 0); }
-    if (mood === 'sad') curve(c, `M${px - s * 2 * k} ${ey - 11 * k}L${px + s * 5 * k} ${ey - 8.5 * k}`, 3 * k);
-  }
-  if (mood === 'sad') ell(c, fx - ex - 5 * k, ey + 9 * k, 3 * k, 4.6 * k, '#9fd6f5', 2.6);
-  const ny = y + h * .4;
-  V(c, SVG(`M${fx - 3.4 * k} ${ny}Q${fx} ${ny - 1.6 * k} ${fx + 3.4 * k} ${ny}Q${fx + 2 * k} ${ny + 3.6 * k} ${fx} ${ny + 3.8 * k}Q${fx - 2 * k} ${ny + 3.6 * k} ${fx - 3.4 * k} ${ny}Z`, 4), '#e8707f', 2.4 * k);
-  if (mood === 'sad') curve(c, `M${fx - 4 * k} ${ny + 10 * k}Q${fx} ${ny + 6 * k} ${fx + 4 * k} ${ny + 10 * k}`, 3 * k);
-  else curve(c, `M${fx - 6 * k} ${ny + 5.4 * k}Q${fx - 3 * k} ${ny + 9.6 * k} ${fx} ${ny + 4.6 * k}Q${fx + 3 * k} ${ny + 9.6 * k} ${fx + 6 * k} ${ny + 5.4 * k}`, 3 * k);
-  for (const s of [-1, 1]) if (look * s > -.5) { curve(c, `M${x + s * w * .93} ${y + h * .34}L${x + s * w * 1.22} ${y + h * .28}`, 2.4 * k); curve(c, `M${x + s * w * .9} ${y + h * .5}L${x + s * w * 1.18} ${y + h * .56}`, 2.4 * k); }
-}
-function bandana(c, x, y, k, side = 0) {
-  const p = SVG(`M${x - 21 * k} ${y - 4 * k}Q${x} ${y + 5 * k} ${x + 21 * k} ${y - 4 * k}Q${x + 12 * k} ${y + 9 * k} ${x + side * 5 * k} ${y + 17 * k}Q${x - 12 * k} ${y + 9 * k} ${x - 21 * k} ${y - 4 * k}Z`, 14 * k);
-  V(c, p, CATS.leader.band, 4.6 * k, { pat: within(x - 24 * k, y - 8 * k, 48 * k, 30 * k, dots('rgba(255,255,255,.9)', 9 * k, 1.5 * k)) });
-}
-// front-facing sitting cat, origin at the feet
-export function cat(c, x, y, s, o, mood = 'happy') {
-  c.save(); c.translate(x, y); c.scale(s, s); const sw = Math.sin(performance.now() / 600 + x) * 4;
-  ell(c, 2, 1, 34, 6, 'rgba(110,60,90,.2)', 0);
-  tube(c, `M18 -10C46 -8 ${50 + sw} -30 ${38 + sw} -44`, o.fur, 11, 5, o.stripe);
-  V(c, SVG('M-17 -42C-30 -30 -32 0 -20 0L20 0C32 0 30 -30 17 -42Z', 40), o.fur, 5.2, { pat: c => { if (o.patch) V(c, E(22, -14, 14, 13), o.patch, 0); if (o.stripe) { c.fillStyle = o.stripe; for (const m of [-1, 1]) for (const yy of [-22, -12]) c.fill(new Path2D(`M${m * 34} ${yy - 2.6}L${m * 34} ${yy + 2.6}L${m * 17} ${yy}Z`)); } c.fillStyle = o.belly; c.beginPath(); c.ellipse(0, -20, 12, 15, 0, 0, PI2); c.fill(); } });
-  for (const m of [-1, 1]) { V(c, E(m * 9, -4, 9, 6.4), o.stripe && !o.band ? o.belly : o.fur, 4.6); curve(c, `M${m * 9 - 2.6} -3L${m * 9 - 2.6} 0M${m * 9 + 2.6} -3L${m * 9 + 2.6} 0`, 2.4); }
-  if (o.band) bandana(c, 0, -34, 1);
-  catHead(c, 0, -60, 36, o, mood); c.restore();
-}
-// side-view cat for gameplay, face turned to the camera a little
-export function catSide(c, x, y, s, o, dir = 1, pose = 'stand', ph = 0) {
-  c.save(); c.translate(x, y); c.scale(s * dir, s);
-  const t = performance.now() / 1000, low = pose === 'crouch', jump = pose === 'jump', walk = pose === 'walk';
-  if (!jump) ell(c, 0, 1, 33, 5, 'rgba(110,60,90,.22)', 0);
-  if (jump) { c.translate(0, -8); c.rotate(-.16); }
-  const bob = walk ? Math.abs(Math.sin(ph)) * 2 : Math.sin(t * 2.4) * .5;
-  const by = (low ? -17 : -25) - bob, ry = low ? 13 : 17, sw = Math.sin(t * 2.2 + (walk ? ph * .4 : 0)) * 4;
-  tube(c, jump ? `M-24 ${by}C-40 ${by - 2} -48 ${by - 14} -54 ${by - 30}` : low ? `M-24 ${by + 2}C-42 ${by + 4} -50 ${by - 6 + sw} -46 ${by - 20 + sw}` : `M-24 ${by - 2}C-42 ${by} ${-47 + sw} ${by - 26} ${-34 + sw} ${by - 41}`, o.fur, 11, 5, o.stripe);
-  const leg = (lx, a, far) => { c.save(); c.translate(lx, by + ry * .4); c.rotate(a); const L = -by - ry * .4 + (jump ? 2 : 0) + bob * .2; V(c, R(-6, -6, 12, L + 6, 6), far ? shade(o.fur, .8) : o.fur, 4.6, { matte: 1 }); if (o.belly && !far) { c.save(); c.clip(R(-6, -6, 12, L + 6, 6)); ell(c, 0, L + 1, 8, 6, o.belly, 0); c.restore(); V(c, R(-6, -6, 12, L + 6, 6), null, 4.6); } c.restore(); };
-  const k = walk ? Math.sin(ph) * .5 : 0;
-  if (jump) { leg(-10, .95, 1); leg(20, -1.05, 1); } else { leg(-11, -k, 1); leg(20, k, 1); }
-  V(c, SVG(`M-31 ${by + 2}C-32 ${by - ry} -14 ${by - ry - 2} 4 ${by - ry + 1}C22 ${by - ry} 32 ${by - 8} 31 ${by + 4}C30 ${by + ry} 14 ${by + ry} 0 ${by + ry}C-16 ${by + ry} -30 ${by + ry} -31 ${by + 2}Z`, 30), o.fur, 5.2, { pat: c => {
-    if (o.patch) V(c, E(-14, by - 8, 13, 10), o.patch, 0);
-    c.fillStyle = o.belly; c.beginPath(); c.ellipse(4, by + ry, 22, 8, 0, 0, PI2); c.fill();
-    if (o.stripe) { c.fillStyle = o.stripe; for (const sx of [-21, -11, -1]) c.fill(new Path2D(`M${sx - 3} ${by - ry - 4}L${sx + 3} ${by - ry - 4}Q${sx + 2} ${by - 3} ${sx - 1} ${by + 1}Q${sx - 2} ${by - 5} ${sx - 3} ${by - ry - 4}Z`)); }
-  } });
-  if (jump) { leg(-19, 1.15); leg(12, -1.2); } else if (low) { leg(-19, .15); leg(12, -.35); } else { leg(-20, k); leg(12, -k); }
-  const hy = by - (low ? 13 : 22) - (walk ? Math.sin(ph * 2) * .8 : 0);
-  if (o.band) bandana(c, 17, hy + 20, .86, .4);
-  catHead(c, 20, hy, 27.5, o, 'happy', .75, low ? .35 : 0);
-  c.restore();
-}
-export function peekEyes(c, x, y, col) { c.save(); c.beginPath(); c.rect(x - 40, y - 60, 80, 68); c.clip(); catHead(c, x, y - 4, 19, col, 'happy'); c.restore(); }
+export const headPath = (x, y, w, h) => SVG(`M${x - w} ${y + h * .22}C${x - w} ${y - h * .72} ${x - w * .58} ${y - h} ${x} ${y - h}C${x + w * .58} ${y - h} ${x + w} ${y - h * .72} ${x + w} ${y + h * .22}C${x + w} ${y + h * .82} ${x + w * .58} ${y + h} ${x} ${y + h}C${x - w * .58} ${y + h} ${x - w} ${y + h * .82} ${x - w} ${y + h * .22}Z`, h * 2, w * .8);
 
 /* ---------- people ---------- */
 // chubby storybook person, origin at the feet. o changes hair / robe / extras.
@@ -221,12 +140,16 @@ export function chibi(c, x, y, s, dir = 0, mouth = 'smile', o = {}) {
   for (const m of [-1, 1]) V(c, E(mx + m * 15, -44, 7.5, 7), SKIN, 4.2);
   // head
   if (!o.noBun) { V(c, E(-dir * 14, -157, 19, 16), HAIR, 5); curve(c, `M${-dir * 14 - 9} -160Q${-dir * 14} -169 ${-dir * 14 + 9} -160`, 2.6, shade(HAIR)); V(c, R(-dir * 13 - 12, -148, 24, 8, 4), o.scrunch || C.coral, 3.8); }
-  V(c, SVG('M-50 -98C-56 -154 -30 -160 0 -160C30 -160 56 -154 50 -98C50 -84 44 -76 40 -76L-40 -76C-44 -76 -50 -84 -50 -98Z', 60), HAIR, 5);
+  if (!o.dad) V(c, SVG('M-50 -98C-56 -154 -30 -160 0 -160C30 -160 56 -154 50 -98C50 -84 44 -76 40 -76L-40 -76C-44 -76 -50 -84 -50 -98Z', 60), HAIR, 5);
   const hp = headPath(0, -106, 45, 38); V(c, hp, SKIN, 4.8, { matte: 1, sh: .8 });
   if (dir) V(c, E(-dir * 37, -98, 7, 8), SKIN, 4);
   const b = dir * 7;
+  if (o.dad) {   // short messy hair
+    V(c, SVG(`M-47 -112C-54 -146 -34 -160 -16 -156Q-10 -170 4 -160Q14 -170 20 -156C38 -158 53 -142 47 -112Q42 -122 38 -128Q${10 + b} -136 ${-14 + b} -126Q-34 -128 -40 -122Z`, 26), HAIR, 5);
+  } else {
   V(c, SVG(`M-49 -104C-52 -148 -30 -160 0 -160C30 -160 52 -148 49 -104Q42 -108 ${38 + b * .3} -124Q${26 + b} -112 ${16 + b} -128Q${6 + b} -114 ${-6 + b} -128Q${-16 + b} -112 ${-26 + b} -125Q${-36 + b * .3} -110 -49 -104Z`, 30), HAIR, 5);
   curve(c, 'M-30 -146Q-16 -154 0 -153', 4.4, 'rgba(255,255,255,.5)'); curve(c, `M${8 + b} -152Q${10 + b} -142 ${8 + b} -134M${-18 + b} -148Q${-20 + b} -140 ${-17 + b} -132`, 2.6, shade(HAIR));
+  }
   if (o.hat) {   // straw hat with a ribbon
     V(c, SVG('M-30 -146C-32 -184 -18 -190 0 -190C18 -190 32 -184 30 -146Z', 30), '#f3cf7d', 5, { pat: within(-34, -192, 68, 50, plaid('rgba(214,160,70,.35)', 9, 2)) });
     V(c, SVG('M-31 -158Q0 -148 31 -158L31 -146Q0 -136 -31 -146Z', 8), o.scrunch || C.coral, 4);
@@ -241,7 +164,8 @@ export function chibi(c, x, y, s, dir = 0, mouth = 'smile', o = {}) {
     if (o.glasses) V(c, E(px, ey, 11.5, 10.5), 'rgba(255,255,255,.35)', 3.6);
   }
   if (o.glasses) curve(c, `M${fx - sp + 11.5} ${ey}L${fx + sp - 11.5} ${ey}`, 3.4);
-  if (mouth === 'shout') V(c, E(fx, -83, 7, 7.5), '#d9556a', 3.6); else curve(c, `M${fx - 5} -88Q${fx} -82 ${fx + 5} -88`, 3.8);
+  if (o.dad) { c.fillStyle = HAIR; c.beginPath(); c.ellipse(fx - 6, -90, 8, 3.6, -.15, 0, PI2); c.ellipse(fx + 6, -90, 8, 3.6, .15, 0, PI2); c.fill(); }   // mustache
+  if (mouth === 'shout') V(c, E(fx, o.dad ? -79 : -83, 7, o.dad ? 6 : 7.5), '#d9556a', 3.6); else curve(c, `M${fx - 5} ${o.dad ? -83 : -88}Q${fx} ${o.dad ? -77 : -82} ${fx + 5} ${o.dad ? -83 : -88}`, 3.8);
   c.restore();
 }
 export function baby(c, x, y, s, crying) {
@@ -326,8 +250,7 @@ export function hideBox(c, x, y, w, h, kind) {
   } else {
     V(c, SVG(`M${x - w / 2} ${y - h}L${x - w / 2 - 15} ${y - h - 15}L${x - 8} ${y - h - 15}L${x - 2} ${y - h}Z`, 14), '#f6cd94', 4.4); V(c, SVG(`M${x + w / 2} ${y - h}L${x + w / 2 + 15} ${y - h - 15}L${x + 8} ${y - h - 15}L${x + 2} ${y - h}Z`, 14), '#f6cd94', 4.4);
     V(c, R(x - w / 2, y - h, w, h, 4), '#e9b273', 5); rr(c, x - 9, y - h, 18, h * .36, 2, C.cream, 3.2);
-    // paw print
-    ell(c, x + 22, y - 19, 7, 5.6, '#c9824c', 0); for (const [a, b] of [[-8, -8], [-3, -12], [4, -12], [9, -7]]) ell(c, x + 22 + a, y - 19 + b, 2.7, 3.2, '#c9824c', 0);
+    heart(c, x + 24, y - 20, 8, '#c9824c', 0);
     curve(c, `M${x - 36} ${y - 14}l14 0M${x - 36} ${y - 21}l9 0`, 3, '#c9824c');
   }
 }
@@ -352,11 +275,6 @@ export function bunting(c, x1, x2, y) {   // little photos pegged on a string
     if (i % 4 === 0) { ell(c, 5, 13, 3.6, 3.6, C.butter, 0); c.fillStyle = C.leaf; c.beginPath(); c.ellipse(-2, 30, 14, 8, 0, Math.PI, 0); c.fill(); } else if (i % 4 === 1) heart(c, 0, 18, 7, C.coral, 0); else if (i % 4 === 2) flower(c, 0, 18, 7, '#fff', C.gold, 0); else star(c, 0, 18, 7, '#fff', 0);
     rr(c, -3, -4, 6, 12, 2, [C.gold, C.blue, C.coral][i % 3], 2.6); c.restore();
   }
-}
-export function catDoor(c, x, y) {
-  V(c, R(x - 36, y - 66, 72, 66, [34, 34, 4, 4]), C.teal, 5); V(c, R(x - 25, y - 54, 50, 54, [25, 25, 2, 2]), C.cream, 4.4);
-  c.font = '700 13px Fredoka, sans-serif'; c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CAVE', x, y - 13);
-  ell(c, x, y - 30, 7, 5.4, C.coral, 0); for (const [a, b] of [[-8, -7], [-3, -11], [3, -11], [8, -7]]) ell(c, x + a, y - 30 + b, 2.6, 3, C.coral, 0);
 }
 
 /* ---------- furniture ---------- */

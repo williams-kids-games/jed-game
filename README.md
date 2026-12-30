@@ -5,6 +5,7 @@ Each game lives in its own folder with its own `index.html`. `arcade.json` lists
 | Game | Play it |
 |---|---|
 | Crashers | https://williams-kids-games.github.io/jed-game/crashers/ |
+| Sneaky Babies | https://williams-kids-games.github.io/jed-game/sneaky-babies/ |
 
 ## Adding a game
 1. Make a new folder with a short lowercase name, like `dragon-run`.

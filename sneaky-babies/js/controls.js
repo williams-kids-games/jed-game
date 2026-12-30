@@ -4,14 +4,14 @@
 // Rows read left to right as the player sees them. The top row is the one nearer the two white buttons.
 export const CONTROLS = [
   // ---- arcade stick (GP2040-CE shows up as a keyboard). The arrows and Player/COIN also work on a normal keyboard.
-  { code: 'ArrowUp',    pos: 'stickUp',      label: 'Stick up',      key: 'Up arrow',    action: 'up' },         // climb stairs / vent / ladder; menu up
-  { code: 'ArrowDown',  pos: 'stickDown',    label: 'Stick down',    key: 'Down arrow',  action: 'down' },       // tiptoe & hide; menu down
+  { code: 'ArrowUp',    pos: 'stickUp',      label: 'Stick up',      key: 'Up arrow',    action: 'up' },         // menu up
+  { code: 'ArrowDown',  pos: 'stickDown',    label: 'Stick down',    key: 'Down arrow',  action: 'down' },       // lie on your tummy; menu down
   { code: 'ArrowLeft',  pos: 'stickLeft',    label: 'Stick left',    key: 'Left arrow',  action: 'left' },
   { code: 'ArrowRight', pos: 'stickRight',   label: 'Stick right',   key: 'Right arrow', action: 'right' },
-  { code: 'Space',      pos: 'bottomRed',    label: 'Bottom red',    action: 'main' },       // jump; "choose" in menus
-  { code: 'KeyZ',       pos: 'bottomBlue',   label: 'Bottom blue',   action: 'second' },     // swat / mischief / free a cat; "back" in menus
-  { code: 'Digit2',     pos: 'bottomTeal',   label: 'Bottom teal',   action: 'meow' },       // meow (makes a little noise!)
-  { code: 'Digit1',     pos: 'bottomYellow', label: 'Bottom yellow', action: 'zoom' },       // hold to zoom (run fast, but noisy)
+  { code: 'Space',      pos: 'bottomRed',    label: 'Bottom red',    action: 'main' },       // hop; "choose" in menus
+  { code: 'KeyZ',       pos: 'bottomBlue',   label: 'Bottom blue',   action: 'second' },     // grab / mischief / help a baby; "back" in menus
+  { code: 'Digit2',     pos: 'bottomTeal',   label: 'Bottom teal',   action: 'giggle' },       // giggle (makes a little noise!)
+  { code: 'Digit1',     pos: 'bottomYellow', label: 'Bottom yellow', action: 'zoom' },       // hold for turbo crawl (fast, but noisy)
   { code: 'KeyX',       pos: 'topRed',       label: 'Top red',       action: 'music' },      // music on / off
   { code: 'KeyC',       pos: 'topBlue',      label: 'Top blue',      action: null },
   { code: 'KeyB',       pos: 'topTeal',      label: 'Top teal',      action: null },
@@ -21,7 +21,7 @@ export const CONTROLS = [
   // ---- normal keyboard only: A S D F sit where the bottom row of buttons would be
   { code: 'KeyA',       pos: 'keyboard',     label: 'A',             action: 'main' },       // same as Bottom red
   { code: 'KeyS',       pos: 'keyboard',     label: 'S',             action: 'second' },     // same as Bottom blue
-  { code: 'KeyD',       pos: 'keyboard',     label: 'D',             action: 'meow' },       // same as Bottom teal
+  { code: 'KeyD',       pos: 'keyboard',     label: 'D',             action: 'giggle' },       // same as Bottom teal
   { code: 'KeyF',       pos: 'keyboard',     label: 'F',             action: 'zoom' },       // same as Bottom yellow
   { code: 'KeyM',       pos: 'keyboard',     label: 'M',             action: 'music' },      // same as Top red
 ];

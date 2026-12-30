@@ -7,6 +7,12 @@
       "about": "Race and battle 16 cars on land, on sky tracks and under the sea.",
       "cover": "crashers/cover.png",
       "preview": "crashers/preview.mp4"
+    },
+    {
+      "title": "Sneaky Babies",
+      "folder": "sneaky-babies",
+      "about": "Crawl under tables, smash towers and don't let Mom and Dad catch you.",
+      "cover": "sneaky-babies/cover.png"
     }
   ]
 }
