@@ -4,6 +4,8 @@
 //   squeezes: low spots (couch, play tunnel). Hold Down to wriggle through on your tummy.
 //   things:   mischief. type 'job' must be done to open the door, 'bonus' is extra, 'rescue' is a baby to bring along.
 //             taps = how many button presses it takes. ram = a turbo crawl right into it works too.
+//             type 'toy' is just for fun. type 'secret' hides a vent: knock it over, pop the cover, crawl in.
+//   walls:    tall locked gates nobody can pass. The secret vent is the only way around.
 //   guards:   who is walking around. They walk between a and b.
 import * as A from './art.js';
 import { FLOOR_Y as G, decor as D, windowAt } from './levels.js';
@@ -83,12 +85,55 @@ const ART = {
     const n = t.done ? 4 : t.n; [[-38, -58, C.coral], [0, -44, C.blue], [36, -62, C.leaf], [4, -76, C.lilac]].slice(0, n).forEach(([a, b, k]) => { ell(c, t.x + a, t.y + b, 9, 8, k, 0); for (let i = 0; i < 5; i++) { const g = -2.6 + i * .55; ell(c, t.x + a + Math.cos(g) * 13, t.y + b + Math.sin(g) * 13, 3.4, 3.4, k, 0); } });
     [C.coral, C.blue, C.leaf].forEach((k, i) => { V(c, R(t.x - 32 + i * 24, t.y - 14, 18, 14, 3), C.cream, 3.8); ell(c, t.x - 23 + i * 24, t.y - 14, 9, 3, k, 3); });
   },
+  // --- toys to poke ---
+  lamp(c, t) { A.lamp(c, t.x, t.y); },
+  bunny(c, t, now) { const q = t.wob > 0 ? Math.abs(Math.sin(now * 25)) * .25 : 0; c.save(); c.translate(t.x, t.y); c.scale(1 + q, 1 - q); D.bunny(c, 0, 0, .95); c.restore(); },
+  ball(c, t) { c.save(); c.translate(t.x, t.y - 17); c.rotate((t.roll || 0) / 17); V(c, E(0, 0, 17, 17), C.coral, 4.8); c.beginPath(); c.arc(0, 0, 16, -.5, .5); c.lineTo(0, 0); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.beginPath(); c.arc(0, 0, 16, 2.6, 3.6); c.lineTo(0, 0); c.closePath(); c.fill(); V(c, E(0, 0, 5, 5), C.butter, 3); c.restore(); },
+  piano(c, t) { V(c, R(t.x - 36, t.y - 38, 72, 38, 7), C.lilac, 5); V(c, R(t.x - 30, t.y - 22, 60, 15, 3), C.white, 4, { matte: 1 }); for (let i = 1; i < 6; i++) line(c, [[t.x - 30 + i * 10, t.y - 21], [t.x - 30 + i * 10, t.y - 8]], 2.6); star(c, t.x, t.y - 30, 5, C.butter, 2.6); },
+  jack(c, t, now) {
+    const up = t.pop > 0 ? 1 : 0, sw = Math.sin(now * 14) * 5 * up;
+    if (up) { for (let i = 0; i < 4; i++) V(c, E(t.x + sw * i / 4, t.y - 42 - i * 9, 11, 5), C.butter, 3.8); V(c, E(t.x + sw, t.y - 92, 17, 16), '#ffe0c6', 4.6); V(c, SVG(`M${t.x + sw - 16} ${t.y - 100}Q${t.x + sw} ${t.y - 142} ${t.x + sw + 16} ${t.y - 100}Q${t.x + sw} ${t.y - 108} ${t.x + sw - 16} ${t.y - 100}Z`, 14), C.blue, 4.4); for (const m of [-6, 6]) ell(c, t.x + sw + m, t.y - 92, 2, 2.6, INK, 0); ell(c, t.x + sw, t.y - 86, 3.4, 3, C.coral, 2); }
+    V(c, R(t.x - 21, t.y - 40, 42, 40, 5), C.teal, 5); star(c, t.x, t.y - 19, 10, C.butter, 4); if (!up) V(c, R(t.x - 24, t.y - 44, 48, 9, 4), C.coral, 4.4);
+  },
+  // --- what hides a secret vent. t.stage: 0 standing, 1 knocked over, and then the vent cover shows ---
+  secret(c, t, now) {
+    const k = t.stage ? Math.min(1, t.fellAt ? (now - t.fellAt) * 3 : 1) : 0;
+    if (t.stage) vent(c, t.x, t.vent, now);
+    else if ((now * .4 + t.x) % 3 < .8) { const q = ((now * .4 + t.x) % 3) / .8; c.save(); c.globalAlpha *= .75 * Math.sin(q * Math.PI); for (const [dy, l] of [[-16, 1], [-30, .7]]) A.curve(c, `M${t.x + 40 + q * 26} ${t.y + dy}q${12 * l} -6 ${22 * l} 0q8 5 3 -5`, 3.4, '#fff'); c.restore(); }   // a tiny breeze...
+    const wob = t.wob > 0 ? Math.sin(now * 40) * .05 : 0;
+    c.save(); c.translate(t.x + k * 62, t.y); c.rotate(wob + k * 1.45); COVERS[t.cover](c); c.restore();
+  },
+  ventout(c, t, now) { vent(c, t.x, t.vent, now); },
   playpen(c, t) {   // another baby who wants to come along
     if (!t.done) { A.babySit(c, t.x, t.y - 2, .66, A.BABIES[t.baby], 'sad'); A.bubble(c, t.x + 50, t.y - 100, '!', .7); }
     V(c, R(t.x - 58, t.y - 44, 116, 10, 5), C.white, 4.4); for (let i = -52; i <= 46; i += t.done && i > -10 && i < 20 ? 60 : 14) V(c, R(t.x + i, t.y - 38, 6, 38, 3), C.white, 3.2);
     for (const m of [-60, 50]) V(c, R(t.x + m, t.y - 50, 11, 50, 5), C.pink, 4.4);
   },
 };
+const COVERS = {
+  teddy(c) { for (const m of [-1, 1]) { V(c, E(m * 19, -12, 15, 11), '#c98f5c', 4.6); V(c, E(m * 23, -10, 6, 6), '#f0cfa2', 3); V(c, E(m * 20, -90, 10, 10), '#c98f5c', 4.6); } V(c, E(0, -30, 27, 29), '#c98f5c', 5); V(c, E(0, -26, 15, 17), '#f0cfa2', 0); V(c, E(0, -72, 27, 23), '#c98f5c', 5); V(c, E(0, -65, 12, 9), '#f0cfa2', 0); for (const m of [-10, 10]) ell(c, m, -76, 2.6, 3.2, INK, 0); ell(c, 0, -69, 4, 3, INK, 0); V(c, SVG('M-14 -54L0 -49L14 -54L14 -43L0 -48L-14 -43Z', 8), C.coral, 4); },
+  boxes(c) { V(c, R(-38, -46, 76, 46, 4), '#e9b273', 5); rr(c, -7, -46, 14, 16, 2, C.cream, 3); V(c, R(-28, -86, 58, 40, 4), '#f0c088', 5); heart(c, 1, -66, 8, '#c9824c', 0); V(c, R(-18, -114, 38, 28, 4), '#e9b273', 4.6); },
+  plant(c) { A.plant(c, 0, 0, 1.15); },
+  pillows(c) { [[0, -12, 84, 28, C.coral], [-3, -36, 74, 26, C.butter], [4, -58, 64, 26, C.sky], [0, -80, 54, 24, C.pink]].forEach(([x, y, w, h, k], i) => A.pillow(c, x, y, w, h, k, i % 2 ? .06 : -.05)); },
+};
+// the vent itself: v.pops = how loose the cover is, v.open = popped off
+function vent(c, x, v, now) {
+  V(c, R(x - 37, G - 58, 74, 54, 7), '#cfd3e6', 5); V(c, R(x - 29, G - 50, 58, 40, 4), '#4d3b5e', 4, { matte: 1 });
+  if (v.open) { c.save(); c.translate(x + 52, G - 2); c.rotate(1.3); V(c, R(-6, -30, 8, 44, 3), '#dfe2f6', 4); c.restore(); for (const m of [-9, 9]) ell(c, x + m, G - 30, 2.6, 3 + Math.sin(now * 2), 'rgba(255,255,255,.35)', 0); return; }
+  c.save(); c.translate(x, G - 30); c.rotate((v.pops || 0) * .07 + (v.wob > 0 ? Math.sin(now * 45) * .05 : 0)); V(c, R(-31, -22, 62, 44, 5), '#dfe2f6', 4.6); for (let i = -13; i <= 13; i += 9) line(c, [[-22, i], [22, i]], 4, '#8d8fb0'); for (const [a, b] of [[-26, -17], [26, -17], [-26, 17], [26, 17]].slice(v.pops || 0)) ell(c, a, b, 2.2, 2.2, C.butter, 2); c.restore();
+}
+const toy = (art, x, o = {}) => ({ id: art + x, art, type: 'toy', x, y: G, label: '', verb: { lamp: 'click the lamp', bunny: 'squeeze it', ball: 'push the ball', piano: 'play a note', jack: 'turn the crank' }[art], taps: 1, h: 60, ...o, draw: ART[art] });
+// a secret vent: hidden behind `cover` at x, comes out at `to`. map = which vent maze (see DUCTS)
+const secret = (x, to, cover, map) => { const v = { x, to, map, open: false, pops: 0, wob: 0 }; return [
+  { id: 'secret' + x, art: 'secret', type: 'secret', x, y: G, label: '', taps: 1, h: 90, stage: 0, cover, vent: v, verb: { teddy: 'hug the teddy', boxes: 'poke the boxes', plant: 'pat the plant', pillows: 'squish the pillows' }[cover], draw: ART.secret },
+  { id: 'ventout' + to, art: 'ventout', type: 'secret', x: to, y: G, label: '', taps: 1, h: 60, stage: 1, vent: v, verb: '', draw: ART.ventout }]; };
+// Vent mazes. # wall, . pipe, S this side, E other side, b bottle, d dust bunny (poof it!), r golden rattle
+export const DUCTS = [
+  ['S.b#...b#.r..', '#.#.#.#.#.##.', '#.#.#.#.d.#b.', '#...#.#.#.#..', '#b#...#.#...E'],
+  ['S...#...b#...', '##d##.##.#.#.', 'b......#.d.#.', '#.########.#.', '#b.r######b#E'],
+  ['S#b..#....b#E', '.#.#.#.##.##.', '.d.#.#.#..#r.', '####.d.#.###.', 'b....#.#.....'],
+  ['S..d..#b...#r', '##.##.#.##.#.', 'b..#..d....#.', '##.#.###.#...', '#b...#E..#.#b'],
+];
 const T = (art, type, x, label, verb, o = {}) => ({ id: art + x, art, type, x, y: G, label, verb, taps: 1, noise: 300, word: 'hee hee!', sound: 'yoink', h: 70, ...o, draw: ART[art] });
 const LEGO = { taps: 1, ram: true, noise: 1300, word: 'CRASH!', sound: 'clatter', h: 130 };
 const TOWER = { taps: 2, ram: true, noise: 1300, word: 'CLICK CLACK CRASH!', sound: 'clatter', tapWord: 'wobble...', h: 188 };
@@ -105,73 +150,78 @@ export const GAME_ROOMS = () => [
     things: [
       T('sock', 'job', 380, 'Chew on a sock', 'chew the sock', { taps: 4, noise: 0, tapWord: 'nom nom', tapSound: 'nom', word: 'SOGGY!', sound: 'lick' }),
       T('books', 'job', 1330, 'Empty the bookshelf', 'pull out a book', { taps: 4, noise: 260, tapNoise: 0, tapWord: 'flop!', tapSound: 'fwip', word: 'flop flop flop!', sound: 'fwip', h: 86 }),
+      toy('ball', 270), toy('jack', 1225), toy('bunny', 1455),
       T('rings', 'bonus', 1010, 'Topple the ring stacker', 'topple the rings', { ram: true, noise: 420, word: 'clonk clonk!', sound: 'clatter', h: 88 }),
     ],
     guards: [{ type: 'mom', x: 1250, dir: 1, a: 620, b: 1480 }],
-    decorate(c) { windowAt(c, 180, 112, 130, 114); A.bunting(c, 420, 640, 90); picture(c, 1010, 130, 90, 84, C.butter, (x, y) => star(c, x, y, 20, '#fff', 4)); D.mirror(c, 1210, 150); windowAt(c, 1320, 112, 120, 110); D.rug(c, 380, 460, 150, C.pink, C.blush); D.bunny(c, 1450, G, .95); D.rug(c, 1130, 460, 150, C.gold, C.butter); A.clock(c, 90, 180); },
+    decorate(c) { windowAt(c, 180, 112, 130, 114); A.bunting(c, 420, 640, 90); picture(c, 1010, 130, 90, 84, C.butter, (x, y) => star(c, x, y, 20, '#fff', 4)); D.mirror(c, 1210, 150); windowAt(c, 1320, 112, 120, 110); D.rug(c, 380, 460, 150, C.pink, C.blush); D.rug(c, 1130, 460, 150, C.gold, C.butter); A.clock(c, 90, 180); },
   },
   {
-    name: 'Room 2: The Living Room', W: 2350, tip: 'Hold Down to wriggle under the couch on your tummy.',
+    name: 'Room 2: The Living Room', W: 2350, tip: 'That gate is locked tight. There must be another way...',
+    walls: [1230],
     entry: 90, exit: { x: 2240 },
     rooms: [{ x0: 0, x1: 1230, pat: 'hearts' }, { x0: 1230, x1: 2350, pat: 'stripes' }],
     covers: [{ x: 420, w: 270, kind: 'table' }, { x: 1530, w: 230, kind: 'table' }], squeezes: [{ x: 850, w: 230, kind: 'couch' }],
     boxes: [], poufs: [{ x: 1420, w: 90 }], squeaks: [{ x0: 720, x1: 810 }], glows: [[600, 170, 240], [1650, 200, 260]],
-    bottles: bottles([260], [500], [610], [920, G - 14], [1010, G - 14], [1465, G - 92], [1645], [2060]),
+    bottles: bottles([500], [610], [920, G - 14], [1010, G - 14], [1465, G - 92], [1580], [1710], [2140]),
     things: [
       T('tiles', 'job', 1330, 'Destroy the magnet tile tower', 'push the tower', TOWER),
       T('tissues', 'job', 1880, 'Pull out all the tissues', 'pull a tissue', { taps: 6, noise: 0, tapWord: 'fwip!', tapSound: 'fwip', word: 'ALL GONE!', sound: 'fwip' }),
       T('blocks', 'bonus', 310, 'Knock down the ABC blocks', 'bonk the blocks', { ram: true, noise: 500, word: 'BONK!', sound: 'clatter', h: 104 }),
-      friend(2050, 'stuck'),
+      friend(2050, 'stuck'), ...secret(200, 1645, 'teddy', 0), toy('lamp', 790), toy('piano', 1135), toy('ball', 1800),
     ],
-    guards: [{ type: 'mom', x: 700, dir: 1, a: 470, b: 1290 }, { type: 'dad', x: 1980, dir: -1, a: 1500, b: 2120 }],
-    decorate(c) { windowAt(c, 480, 112, 140, 116); A.lamp(c, 790, G); picture(c, 880, 130, 96, 100, C.mint, (x, y) => heart(c, x, y, 20, C.coral, 4)); picture(c, 1000, 146, 66, 76, C.butter, (x, y) => star(c, x, y, 16, '#fff', 4)); A.clock(c, 200, 180); windowAt(c, 1640, 112, 130, 110); D.pennants(c, 1320, 1580, 76); A.plant(c, 1160, G, .95); D.rug(c, 550, 460, 190, C.coral, C.pink); D.rug(c, 1640, 460, 180, C.teal, '#8fcfcf'); D.mirror(c, 1920, 150); D.slippers(c, 2130, G); },
+    guards: [{ type: 'mom', x: 700, dir: 1, a: 470, b: 1150 }, { type: 'dad', x: 1980, dir: -1, a: 1500, b: 2120 }],
+    decorate(c) { windowAt(c, 480, 112, 140, 116); picture(c, 880, 130, 96, 100, C.mint, (x, y) => heart(c, x, y, 20, C.coral, 4)); picture(c, 1000, 146, 66, 76, C.butter, (x, y) => star(c, x, y, 16, '#fff', 4)); A.clock(c, 200, 180); windowAt(c, 1640, 112, 130, 110); D.pennants(c, 1320, 1580, 76); D.rug(c, 550, 460, 190, C.coral, C.pink); D.rug(c, 1640, 460, 180, C.teal, '#8fcfcf'); D.mirror(c, 1920, 150); D.slippers(c, 2130, G); },
   },
   {
     name: 'Room 3: The Playroom', W: 2450, tip: 'Turbo crawl right into the Legos. CRASH!',
     entry: 90, exit: { x: 2340 },
     rooms: [{ x0: 0, x1: 1050, pat: 'dots' }, { x0: 1050, x1: 2450, pat: 'stars', style: ['#fbdcc4', '#ffffff', '#a9dcc6', '#7fc0a8'] }],
     covers: [{ x: 1125, w: 260, kind: 'table' }, { x: 1995, w: 210, kind: 'table' }], squeezes: [{ x: 330, w: 280, kind: 'tunnel' }, { x: 1640, w: 200, kind: 'tunnel' }],
-    boxes: [{ x: 720, kind: 'box' }], poufs: [{ x: 1410, w: 80 }], squeaks: [], glows: [[600, 200, 240], [1800, 200, 260]],
-    bottles: bottles([400, G - 14], [540, G - 14], [720, G - 108], [1255], [1450, G - 92], [1740, G - 14], [2100]),
+    boxes: [], poufs: [{ x: 1410, w: 80 }], squeaks: [], glows: [[600, 200, 240], [1800, 200, 260]],
+    bottles: bottles([400, G - 14], [540, G - 14], [660], [1255], [1450, G - 92], [1740, G - 14], [2040]),
     things: [
       T('bricks', 'job', 930, 'Crash the Lego castle', 'crash the Legos', LEGO),
       T('paint', 'job', 1915, 'Paint with your hands', 'splat a handprint', { taps: 4, noise: 0, tapWord: 'splat!', tapSound: 'lick', word: 'MASTERPIECE!', sound: 'yoink', h: 110 }),
       T('blocks', 'bonus', 1565, 'Knock down the ABC blocks', 'bonk the blocks', { ram: true, noise: 500, word: 'BONK!', sound: 'clatter', h: 104 }),
-      friend(220, 'midnight'),
+      friend(220, 'midnight'), ...secret(750, 2100, 'boxes', 1), toy('ball', 1055), toy('bunny', 2245),
     ],
     guards: [{ type: 'sis', x: 1100, dir: 1, a: 700, b: 1500 }, { type: 'dad', x: 2200, dir: -1, a: 1660, b: 2240 }],
-    decorate(c) { windowAt(c, 130, 112, 130, 110); D.pennants(c, 330, 640, 80); picture(c, 700, 132, 86, 90, C.blush, (x, y) => star(c, x, y, 18, C.butter, 4)); windowAt(c, 860, 112, 120, 110); windowAt(c, 1640, 112, 130, 110); A.bunting(c, 1330, 1600, 80); picture(c, 1850, 130, 90, 84, C.sky, (x, y) => flower(c, x, y, 18, C.white, C.gold, 3)); D.rug(c, 930, 460, 170, C.blue, C.sky); D.rug(c, 2050, 460, 170, C.lilac, '#e4d8f3'); D.bunny(c, 2230, G, .9); D.yarn(c, 660, G, C.teal); },
+    decorate(c) { windowAt(c, 130, 112, 130, 110); D.pennants(c, 330, 640, 80); picture(c, 700, 132, 86, 90, C.blush, (x, y) => star(c, x, y, 18, C.butter, 4)); windowAt(c, 860, 112, 120, 110); windowAt(c, 1640, 112, 130, 110); A.bunting(c, 1330, 1600, 80); picture(c, 1850, 130, 90, 84, C.sky, (x, y) => flower(c, x, y, 18, C.white, C.gold, 3)); D.rug(c, 930, 460, 170, C.blue, C.sky); D.rug(c, 2050, 460, 170, C.lilac, '#e4d8f3'); },
   },
   {
-    name: 'Room 4: The Kitchen', W: 2450, tip: 'Big noises bring grown-ups. Make a noise, then hide!',
+    name: 'Room 4: The Kitchen', W: 2450, tip: 'Grandma never blinks. Nobody sneaks past Grandma!',
     entry: 90, exit: { x: 2340 },
     rooms: [{ x0: 0, x1: 2450, pat: 'stripes' }], vines: [[14, 300, 7], [1000, 1300, 0], [2100, 2430, 0]],
     covers: [{ x: 420, w: 420, kind: 'dining' }, { x: 1340, w: 230, kind: 'table' }, { x: 1900, w: 210, kind: 'table' }], squeezes: [],
     boxes: [{ x: 240, kind: 'basket' }], poufs: [], squeaks: [{ x0: 890, x1: 980 }], glows: [[630, 170, 260], [1700, 200, 260]],
-    bottles: bottles([240, G - 108], [480], [630], [780], [1455], [1760], [2005], [2200]),
+    bottles: bottles([240, G - 108], [480], [630], [780], [1420], [1500], [1950], [2200]),
     things: [
       T('pots', 'job', 1130, 'Bang the pots', 'BANG!', { taps: 4, noise: 1500, tapNoise: 300, tapWord: 'BANG!', tapSound: 'bang', word: 'CLANG BANG BONG!', sound: 'bang', h: 74 }),
-      T('roll', 'job', 1660, 'Unroll the paper towels', 'unroll it', { taps: 3, noise: 0, tapWord: 'fwip!', tapSound: 'fwip', word: 'WHEEE!', sound: 'fwip' }),
+      ...secret(350, 2005, 'plant', 2), toy('jack', 1035), toy('lamp', 1262), toy('ball', 1620),
+      T('roll', 'job', 1868, 'Unroll the paper towels', 'unroll it', { taps: 3, noise: 0, tapWord: 'fwip!', tapSound: 'fwip', word: 'WHEEE!', sound: 'fwip' }),
       T('banana', 'bonus', 700, 'Squish the banana', 'squish it', { taps: 3, noise: 0, tapWord: 'squish', tapSound: 'lick', word: 'SPLAT!', sound: 'lick' }),
     ],
-    guards: [{ type: 'dad', x: 1000, dir: 1, a: 360, b: 1260 }, { type: 'dog', x: 2210, bed: 2210, dir: -1, a: 1300, b: 2210 }, { type: 'roomba', x: 1700, dir: 1, a: 1590, b: 1880 }],
+    guards: [{ type: 'dad', x: 1000, dir: 1, a: 360, b: 1260 }, { type: 'dog', x: 2210, bed: 2210, dir: -1, a: 1860, b: 2210 }, { type: 'gran', x: 1780, dir: -1, a: 1780, b: 1780 }, { type: 'roomba', x: 900, dir: 1, a: 860, b: 1040 }],
     decorate(c) { windowAt(c, 560, 112, 150, 116); V(c, R(900, 196, 150, 11, 5), C.terra, 4.6); D.jar(c, 922, 196, C.coral); D.mug(c, 958, 196, C.mint); D.mug(c, 986, 196, C.butter); D.jar(c, 1024, 196, C.teal); D.hook(c, 330, 170); A.clock(c, 1400, 160); windowAt(c, 1600, 112, 130, 110); D.pennants(c, 1800, 2060, 76); picture(c, 120, 140, 90, 80, C.sky, (x, y) => D.fishbowl(c, x, y + 22, .8)); D.rug(c, 630, 460, 270, C.gold, C.butter); A.dogBed(c, 2210, G, .72); },
   },
   {
-    name: 'Room 5: Laundry and Big Hall', W: 2650, tip: 'Last room! Two grown-ups. Then back to your crib!',
+    name: 'Room 5: Laundry and Big Hall', W: 2650, tip: 'Last room! Then race back to your crib!',
+    walls: [1130],
     entry: 90, exit: { x: 2530 }, last: true,
     rooms: [{ x0: 0, x1: 1130, pat: 'dots', style: ['#cdeae0', '#ffffff', '#e8f5fb', '#a9d3e6'] }, { x0: 1130, x1: 2650, pat: 'hearts', style: ['#fdeeb4', '#f8d987', '#cfe8b8', '#9fcb8c'] }],
-    covers: [{ x: 260, w: 220, kind: 'table' }, { x: 900, w: 210, kind: 'table' }, { x: 1950, w: 250, kind: 'table' }], squeezes: [{ x: 1270, w: 230, kind: 'couch' }],
+    covers: [{ x: 260, w: 220, kind: 'table' }, { x: 880, w: 190, kind: 'table' }, { x: 1950, w: 250, kind: 'table' }], squeezes: [{ x: 1270, w: 230, kind: 'couch' }],
     boxes: [{ x: 1840, kind: 'box' }], poufs: [], squeaks: [{ x0: 1150, x1: 1230 }], glows: [[600, 200, 260], [1900, 200, 260]],
-    bottles: bottles([370], [530], [1005], [1330, G - 14], [1430, G - 14], [1840, G - 108], [2075], [2360]),
+    bottles: bottles([330], [420], [1005], [1330, G - 14], [1430, G - 14], [1840, G - 108], [2075], [2360]),
     things: [
-      T('laundry', 'job', 650, 'Tip over the clean laundry', 'tip the basket', { taps: 3, ram: true, noise: 500, tapWord: 'heave!', tapSound: 'jump', word: 'FLUMP!', sound: 'land', h: 110 }),
+      ...secret(545, 1385, 'pillows', 3), toy('lamp', 1750), toy('bunny', 2415),
+      T('laundry', 'job', 675, 'Tip over the clean laundry', 'tip the basket', { taps: 3, ram: true, noise: 500, tapWord: 'heave!', tapSound: 'jump', word: 'FLUMP!', sound: 'land', h: 110 }),
       T('roll', 'job', 1590, 'Unroll the toilet paper', 'unroll it', { taps: 3, noise: 0, tapWord: 'fwip!', tapSound: 'fwip', word: 'WHEEE!', sound: 'fwip' }),
       T('tiles', 'job', 2310, 'Smash one more tile tower', 'push the tower', TOWER),
       T('books', 'bonus', 810, 'Empty the bookshelf', 'pull out a book', { taps: 4, noise: 0, tapNoise: 0, tapWord: 'flop!', tapSound: 'fwip', word: 'flop flop flop!', sound: 'fwip', h: 86 }),
     ],
-    guards: [{ type: 'mom', x: 800, dir: 1, a: 330, b: 1080 }, { type: 'dad', x: 2100, dir: -1, a: 1560, b: 2340 }],
-    decorate(c) { windowAt(c, 130, 112, 120, 106); D.hook(c, 420, 170); V(c, R(640, 196, 150, 11, 5), C.terra, 4.6); D.jar(c, 664, 196, C.sky); D.bunny(c, 712, 196, .6); D.stack(c, 760, 196, 3); windowAt(c, 880, 112, 130, 110); A.bunting(c, 1230, 1500, 80); picture(c, 1580, 130, 96, 100, C.mint, (x, y) => heart(c, x, y, 20, C.coral, 4)); windowAt(c, 1780, 112, 140, 116); A.lamp(c, 1750, G); A.clock(c, 2060, 170); D.mirror(c, 2200, 150); D.rug(c, 650, 460, 170, C.sky, '#cdeaf6'); D.rug(c, 2070, 460, 200, C.leafD, C.leaf); },
+    guards: [{ type: 'mom', x: 800, dir: 1, a: 330, b: 1050 }, { type: 'dad', x: 2100, dir: -1, a: 1560, b: 2340 }],
+    decorate(c) { windowAt(c, 130, 112, 120, 106); D.hook(c, 420, 170); V(c, R(640, 196, 150, 11, 5), C.terra, 4.6); D.jar(c, 664, 196, C.sky); D.bunny(c, 712, 196, .6); D.stack(c, 760, 196, 3); windowAt(c, 880, 112, 130, 110); A.bunting(c, 1230, 1500, 80); picture(c, 1580, 130, 96, 100, C.mint, (x, y) => heart(c, x, y, 20, C.coral, 4)); windowAt(c, 1780, 112, 140, 116); A.clock(c, 2060, 170); D.mirror(c, 2200, 150); D.rug(c, 650, 460, 170, C.sky, '#cdeaf6'); D.rug(c, 2070, 460, 200, C.leafD, C.leaf); },
   },
 ];
 
@@ -211,5 +261,9 @@ export function squeezeFront(c, q) {
   for (const m of [x, x + w]) V(c, R(m - 7, G - 76, 14, 79, 7), C.white, 4.6);
 }
 export function pouf(c, p) { V(c, R(p.x, G - 48, p.w, 48, 18), C.lilac, 5, { pat: A.within(p.x, G - 50, p.w, 52, A.dots('rgba(255,255,255,.7)', 16, 2.4)) }); line(c, [[p.x + 5, G - 25], [p.x + p.w - 5, G - 25]], 3, '#a996cc'); }
+export function tallGate(c, x) {   // way too tall, and locked
+  for (let i = -36; i <= 30; i += 16) V(c, R(x + i, 100, 7, G - 100, 3), C.white, 3.8); for (const y of [92, 250, G - 16]) V(c, R(x - 44, y, 88, 13, 6), C.white, 4.8);
+  V(c, R(x - 17, 262, 34, 30, 7), C.butter, 5); c.beginPath(); c.arc(x, 262, 10, Math.PI, 0); A.st(c, 7); ell(c, x, 275, 3.6, 3.6, INK, 0); line(c, [[x, 276], [x, 284]], 4);
+}
 export function gate(c, x) { for (let i = -44; i <= 38; i += 16) V(c, R(x + i, G - 74, 7, 72, 3), C.white, 3.6); for (const y of [G - 80, G - 14]) V(c, R(x - 54, y, 108, 11, 5), C.white, 4.6); V(c, R(x - 9, G - 50, 18, 20, 5), C.butter, 4.4); heart(c, x, G - 40, 4, C.coral, 0); }
 export function bottle(c, x, y, s = 1) { c.save(); c.translate(x, y); c.scale(s, s); c.rotate(.2); V(c, R(-7, -8, 14, 21, 4), '#eef7fb', 3.8); c.fillStyle = '#fff'; c.fillRect(-5, 0, 10, 10); line(c, [[-5, 1], [0, 1]], 2, C.blue); line(c, [[-5, 6], [-1, 6]], 2, C.blue); V(c, R(-8, -13, 16, 6, 2), C.pink, 3.4); V(c, SVG('M-4 -13Q-4 -18 -1.5 -20Q0 -23 1.5 -20Q4 -18 4 -13Z', 6), '#f0b98c', 3); c.restore(); }

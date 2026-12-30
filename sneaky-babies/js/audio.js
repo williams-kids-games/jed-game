@@ -37,6 +37,9 @@ function noise(dur, vol = 0.2, freq = 1500, at = 0, type = 'lowpass') {
 
 export const sfx = {
   jump()  { tone(420, 0.09, 'sine', 0.12, 640); tone(640, 0.08, 'sine', 0.09, 820, 0.07); },
+  pop()   { tone(180, 0.1, 'square', 0.1, 520); tone(1400, 0.16, 'triangle', 0.08, 900, 0.08); },
+  achoo() { noise(0.25, 0.25, 2200); tone(700, 0.14, 'sine', 0.1, 260); },
+  note(i) { tone([523, 587, 659, 784, 880, 1047][i % 6], 0.35, 'triangle', 0.16); },
   land()  { tone(180, 0.06, 'sine', 0.08, 120); },
   swat()  { tone(360, 0.06, 'square', 0.06, 160); },
   crash() { noise(0.6, 0.35, 2600); [880, 700, 520, 390].forEach((f, i) => tone(f, 0.12, 'triangle', 0.1, f * 0.8, 0.05 + i * 0.07)); },
