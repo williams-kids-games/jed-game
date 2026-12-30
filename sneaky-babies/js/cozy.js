@@ -120,16 +120,16 @@ export const headPath = (x, y, w, h) => SVG(`M${x - w} ${y + h * .22}C${x - w} $
 
 /* ---------- people ---------- */
 // chubby storybook person, origin at the feet. o changes hair / robe / extras.
-// Dad: T-shirt, jeans and sneakers. o.step swings from -1 to 1 while he walks
+// Dad: T-shirt, jeans and sneakers. He bobs along just like Mom
 function dadBody(c, dir, o, SKIN) {
-  const st = o.step || 0, SHIRT = o.shirt || '#ec7180', JEANS = '#5f86bd';
-  const arm = m => { const sw = dir ? m * st * 9 : 0, hx = m * 41 + sw, hy = -31 - Math.abs(sw) * .3;
+  const SHIRT = o.shirt || '#ec7180', JEANS = '#5f86bd';
+  const arm = m => { const hx = m * 41, hy = -31;
     V(c, SVG(`M${m * 27} -58L${m * 39} -54L${hx + m * 5} ${hy}L${hx - m * 6} ${hy}Z`, 10), SKIN, 4.2, { matte: 1 }); V(c, E(hx, hy + 2, 7.5, 7), SKIN, 4.2);
     V(c, SVG(`M${m * 18} -70Q${m * 36} -68 ${m * 46} -48L${m * 30} -41L${m * 22} -52Z`, 12), SHIRT, 4.4); };
   for (const m of [-1, 1]) {   // sneakers, then one jeans leg each
-    const f = m * 14 + (dir ? m * st * 8 : 0), up = dir ? Math.max(0, m * st) * 4 : 0;
-    V(c, SVG(`M${f - 13 + dir * 3} ${-up}L${f - 13 + dir * 3} ${-8 - up}Q${f + dir * 5} ${-19 - up} ${f + 14 + dir * 3} ${-8 - up}L${f + 14 + dir * 3} ${-up}Z`, 12), C.white, 4.4); line(c, [[f - 9 + dir * 3, -4 - up], [f + 10 + dir * 3, -4 - up]], 2.6, C.coral);
-    V(c, SVG(`M${m * 1} -36L${m * 28} -36L${f + m * 12} ${-11 - up}L${f - m * 11} ${-11 - up}Z`, 10), JEANS, 4.6); line(c, [[f - 9, -15 - up], [f + 9, -15 - up]], 2.6, '#a9c6ea');
+    const f = m * 14;
+    V(c, SVG(`M${f - 13 + dir * 3} 0L${f - 13 + dir * 3} -8Q${f + dir * 5} -19 ${f + 14 + dir * 3} -8L${f + 14 + dir * 3} 0Z`, 12), C.white, 4.4); line(c, [[f - 9 + dir * 3, -4], [f + 10 + dir * 3, -4]], 2.6, C.coral);
+    V(c, SVG(`M${m * 1} -36L${m * 28} -36L${f + m * 12} -11L${f - m * 11} -11Z`, 10), JEANS, 4.6); line(c, [[f - 9, -15], [f + 9, -15]], 2.6, '#a9c6ea');
   }
   if (dir) arm(-dir); else { arm(-1); arm(1); }
   V(c, SVG('M-22 -74Q0 -66 22 -74Q32 -70 31 -56L31 -30Q0 -25 -31 -30L-31 -56Q-32 -70 -22 -74Z', 30), SHIRT, 5);

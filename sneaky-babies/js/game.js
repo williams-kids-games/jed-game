@@ -536,7 +536,7 @@ function drawGuard(g, now) {
   ctx.save(); ctx.translate(cx, y); ctx.scale(1, .14); ctx.translate(-cx, -y); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(cx, y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   const walking = ['patrol', 'investigate'].includes(g.state) && g.sus <= 0.02, s = SIZE[g.type];
   if (g.type === 'gran') A.grandma(ctx, g.x, y, .8, g.dir, false, g.sus >= 1 ? 'shout' : 'smile', Math.sin(now * 1.6) * .03);
-  else A.chibi(ctx, g.x, y - (walking ? Math.abs(Math.sin(g.ph)) * 4 : 0), s, g.dir, g.sus >= 1 ? 'shout' : 'smile', g.type === 'dad' ? { ...LOOK.dad, step: walking ? Math.sin(g.ph) : 0 } : LOOK[g.type]);
+  else A.chibi(ctx, g.x, y - (walking ? Math.abs(Math.sin(g.ph)) * 4 : 0), s, g.dir, g.sus >= 1 ? 'shout' : 'smile', LOOK[g.type]);
   const hy = y - 190 * s - 8;
   if (g.sus > 0 || g.state === 'pause') A.meterBubble(ctx, g.x + 24, hy, g.sus, g.sus <= 0);
   else if (['investigate', 'look'].includes(g.state)) A.bubble(ctx, g.x + 24, hy, '?', .8);
