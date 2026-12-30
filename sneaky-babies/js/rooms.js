@@ -75,10 +75,13 @@ const ART = {
     const r = 24 - n * 4; V(c, E(t.x, t.y - r, r, r), C.white, 5); V(c, E(t.x, t.y - r, 8, 8), '#d9b38c', 4); if (n < 3) heart(c, t.x - r * .55, t.y - r * 1.4, 3, C.pink, 0);
   },
   banana(c, t) { if (t.done) { V(c, SVG(`M${t.x - 34} ${t.y + 3}q-6 -9 8 -9q4 -10 16 -4q12 -8 18 2q16 -3 13 5q14 0 8 6Z`, 14), '#ffe28a', 4.4); return; } const s = 1 - (t.n || 0) * .22; c.save(); c.translate(t.x, t.y); c.scale(1 + (t.n || 0) * .15, s); V(c, SVG('M-28 -22Q-20 6 14 0Q28 -4 30 -14Q8 -8 -4 -16Q-14 -22 -18 -30Q-28 -34 -28 -22Z', 16), C.butter, 5); V(c, R(-29, -36, 9, 9, 2), '#a8734f', 3.4); c.restore(); },
-  laundry(c, t) {
-    const pile = (x, y) => [[-34, 0, C.coral], [-8, -6, C.sky], [20, -2, C.butter], [42, 0, C.lilac]].forEach(([a, b, k], i) => V(c, SVG(`M${x + a - 24} ${y + b + 2}q-4 -22 14 -18q10 -12 20 0q18 0 14 18Z`, 20), k, 4.4));
-    if (!t.done) { pile(t.x - 2, t.y - 52); c.save(); c.translate(t.x, t.y); c.rotate(t.wob > 0 ? .12 : 0); A.basket(c, 0, 0, 1); c.restore(); }
-    else { c.save(); c.translate(t.x - 40, t.y - 4); c.rotate(-1.45); A.basket(c, 0, 26, 1); c.restore(); pile(t.x + 54, t.y + 2); D.socks(c, t.x + 120, t.y); }
+  laundry(c, t, now) {   // flips all the way over, then it's a hiding spot: you go under and only your eyes show
+    const cloth = (x, y, k) => V(c, SVG(`M${x - 24} ${y + 2}q-4 -22 14 -18q10 -12 20 0q18 0 14 18Z`, 20), k, 4.4);
+    const k = !t.done ? 0 : t.doneAt ? Math.min(1, (now - t.doneAt) / .5) : 1, dir = t.dir || 1;
+    if (!t.done) [[-36, -52, C.coral], [-10, -58, C.sky], [18, -54, C.butter], [40, -52, C.lilac]].forEach(([a, b, q]) => cloth(t.x + a, t.y + b, q));
+    else { [[64, C.lilac], [-70, C.sky]].forEach(([a, q], i) => cloth(t.x + a * k, t.y - Math.sin(k * Math.PI) * (50 + i * 20), q)); }
+    c.save(); c.translate(t.x, t.y - 31 - k * 4 - Math.sin(k * Math.PI) * 46 - (t.lift || 0)); c.rotate(k * Math.PI * dir + (t.wob > 0 && !t.done ? .14 * dir : 0)); A.basket(c, 0, 31, 1.15); c.restore();
+    if (k === 1) { const y = t.y - (t.lift || 0); V(c, R(t.x - 25, y - 45, 50, 24, 12), '#4d3b5e', 4.2, { matte: 1 }); cloth(t.x - 8, y - 66, C.coral); }
   },
   paint(c, t) {   // washable paint and a big sheet of paper taped to the wall
     V(c, R(t.x - 64, t.y - 96, 128, 84, 4), C.white, 4.8, { matte: 1 }); for (const [a, b] of [[-64, -96], [52, -96]]) V(c, R(t.x + a - 4, t.y + b - 4, 20, 9, 2), C.butter, 3);
@@ -231,6 +234,12 @@ export const MESS = {
   bricks: 'The Lego castle is in a million pieces!', paint: 'Tiny handprints? Who made tiny handprints?', pots: 'Who was playing the drums on my pots?!',
   roll: 'There is paper all down the hall!', banana: 'Something squishy got my slipper!', laundry: 'I JUST folded that laundry!',
 };
+
+// two little eyes in the basket's handle hole. look = -1 to 1, which way they peek
+export function basketEyes(c, x, y, look, now) {
+  const blink = now % 3.2 < .13;
+  for (const m of [-10, 10]) { if (blink) line(c, [[x + m - 6, y - 33], [x + m + 6, y - 33]], 3.4, '#fff'); else { ell(c, x + m, y - 33, 7, 8, '#fff', 0); ell(c, x + m + look * 3, y - 32, 3.8, 4.6, INK, 0); ell(c, x + m + look * 3 + 1.3, y - 34, 1.4, 1.4, '#fff', 0); } }
+}
 
 /* ---------- furniture you go under. Drawn in FRONT of the babies ---------- */
 export const TABLE_TOP = G - 122;

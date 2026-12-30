@@ -7,7 +7,7 @@ import { sfx, unlockAudio, setMusic, isMusicOn, duckMusic } from './audio.js';
 import * as A from './art.js';
 import { skyBG, titleHouse, nursery, bubbleTitle } from './scenes.js';
 import { buildBG, FLOOR_Y } from './levels.js';
-import { GAME_ROOMS, DUCTS, MESS, TABLE_TOP, tallGate, coverBack, coverFront, squeezeFront, pouf, gate, bottle } from './rooms.js';
+import { GAME_ROOMS, basketEyes, DUCTS, MESS, TABLE_TOP, tallGate, coverBack, coverFront, squeezeFront, pouf, gate, bottle } from './rooms.js';
 import { save, persist, eraseSave, hasProgress } from './save.js';
 
 installDebounce(window);
@@ -306,6 +306,7 @@ function finishThing(t) {
     S.stats.jobs++; F.done = !jobsLeft(F).length;
     if (F.done) setTimeout(() => { sfx.gate(); toast(F.last ? 'Mess complete! Hurry back to your crib!' : 'The baby gate is open!', 2.8); }, 700);
   } else S.stats.bonus++;
+  if (t.art === 'laundry') F.hides.push({ x0: t.x - 66, x1: t.x + 66, what: 'under the basket', thing: t });   // now it's a hiding spot
   saveGame();
 }
 function leaveRoom() {
@@ -381,6 +382,7 @@ function stepLeader(dt) {
     const t = F.things.find(t => t.ram && !t.done && Math.abs(t.x - L.x) < 44); if (t) { t.dir = L.dir; finishThing(t); }
   }
   for (const b of F.bottles) if (!b.got && Math.abs(b.x - L.x) < 32 && Math.abs(b.y - (L.y - 26)) < 42) { b.got = true; S.stats.bottles++; sfx.treat(); S.parts.push({ x: b.x, y: b.y, vy: -60, t: 0, life: .7, text: '+1' }); }
+  for (const h of F.hides) if (h.thing) h.thing.lift = h === hideAt(L.x) ? Math.sin(Math.PI * clamp(S.snug, 0, 1)) * 16 : 0;   // the basket hops up to let you in
   S.snug += ((L.crouch && hideAt(L.x) ? 1 : 0) - S.snug) * Math.min(1, dt * 10);
   const T = S.trail, last = T[T.length - 1], d = Math.hypot(L.x - last.x, L.y - last.y);
   if (d >= 3) { T.push({ x: L.x, y: L.y, dir: L.dir, crouch: L.crouch, air: !L.onGround, cum: last.cum + d }); if (T.length > 800) T.splice(0, T.length - 800); }
@@ -500,6 +502,11 @@ function drawPlay() {
 }
 function drawCrew(now) {
   const crew = crewMembers(), L = S.L, h = L.crouch && L.onGround && hideAt(L.x);
+  if (h && h.thing) {   // under the laundry basket: nothing shows but two eyes, and they watch the closest grown-up
+    const t = h.thing, near = S.F.guardsLive.filter(g => PEOPLE.includes(g.type)).sort((a, b) => Math.abs(a.x - t.x) - Math.abs(b.x - t.x))[0];
+    if (!t.lift || t.lift < 8) basketEyes(ctx, t.x, FLOOR_Y - (t.lift || 0), near ? clamp((near.x - t.x) / 120, -1, 1) : 0, now);
+    return;
+  }
   if (h) {
     const b = h.box, n = Math.min(3, crew.length), bob = Math.sin(now * 2) * 1.5;
     crew.slice(0, n).forEach((m, i) => A.babyPeek(ctx, b.x + (i - (n - 1) / 2) * 28, FLOOR_Y - BOX_H - 7 + bob, m.col));
