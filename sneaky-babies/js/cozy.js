@@ -120,10 +120,28 @@ export const headPath = (x, y, w, h) => SVG(`M${x - w} ${y + h * .22}C${x - w} $
 
 /* ---------- people ---------- */
 // chubby storybook person, origin at the feet. o changes hair / robe / extras.
+// Dad: T-shirt, jeans and sneakers. o.step swings from -1 to 1 while he walks
+function dadBody(c, dir, o, SKIN) {
+  const st = o.step || 0, SHIRT = o.shirt || '#ec7180', JEANS = '#5f86bd';
+  const arm = m => { const sw = dir ? m * st * 9 : 0, hx = m * 41 + sw, hy = -31 - Math.abs(sw) * .3;
+    V(c, SVG(`M${m * 27} -58L${m * 39} -54L${hx + m * 5} ${hy}L${hx - m * 6} ${hy}Z`, 10), SKIN, 4.2, { matte: 1 }); V(c, E(hx, hy + 2, 7.5, 7), SKIN, 4.2);
+    V(c, SVG(`M${m * 18} -70Q${m * 36} -68 ${m * 46} -48L${m * 30} -41L${m * 22} -52Z`, 12), SHIRT, 4.4); };
+  for (const m of [-1, 1]) {   // sneakers, then one jeans leg each
+    const f = m * 14 + (dir ? m * st * 8 : 0), up = dir ? Math.max(0, m * st) * 4 : 0;
+    V(c, SVG(`M${f - 13 + dir * 3} ${-up}L${f - 13 + dir * 3} ${-8 - up}Q${f + dir * 5} ${-19 - up} ${f + 14 + dir * 3} ${-8 - up}L${f + 14 + dir * 3} ${-up}Z`, 12), C.white, 4.4); line(c, [[f - 9 + dir * 3, -4 - up], [f + 10 + dir * 3, -4 - up]], 2.6, C.coral);
+    V(c, SVG(`M${m * 1} -36L${m * 28} -36L${f + m * 12} ${-11 - up}L${f - m * 11} ${-11 - up}Z`, 10), JEANS, 4.6); line(c, [[f - 9, -15 - up], [f + 9, -15 - up]], 2.6, '#a9c6ea');
+  }
+  if (dir) arm(-dir); else { arm(-1); arm(1); }
+  V(c, SVG('M-22 -74Q0 -66 22 -74Q32 -70 31 -56L31 -30Q0 -25 -31 -30L-31 -56Q-32 -70 -22 -74Z', 30), SHIRT, 5);
+  star(c, dir * 9, -46, 10, C.butter, 3.6);
+  if (dir) arm(dir);
+}
 export function chibi(c, x, y, s, dir = 0, mouth = 'smile', o = {}) {
   const HAIR = o.hair || '#a9684c', SKIN = '#ffe0c6', ROBE = o.robe || '#c3b0e4', TRIM = '#fff6e2';
   c.save(); c.translate(x, y); c.scale(s, s);
   ell(c, 0, 1, 42, 7, 'rgba(110,60,90,.22)', 0);
+  if (o.dad) dadBody(c, dir, o, SKIN);
+  else {
   // bunny slippers
   for (const m of [-1, 1]) { const sx = m * 16 + dir * 5; V(c, E(sx - 4, -14, 3.4, 7, -.3), C.blush, 3.6); V(c, E(sx + 4, -14, 3.4, 7, .3), C.blush, 3.6); V(c, E(sx, -6, 15, 8.5), C.blush, 4.6); ell(c, sx - 4 + dir * 4, -6, 1.5, 1.8, INK, 0); ell(c, sx + 4 + dir * 4, -6, 1.5, 1.8, INK, 0); }
   // fluffy robe with little dots
@@ -138,6 +156,7 @@ export function chibi(c, x, y, s, dir = 0, mouth = 'smile', o = {}) {
     rr(c, mx - 13, -61, 26, 26, [4, 4, 10, 10], C.coral, 4.4); ell(c, mx, -60, 11, 2.6, '#8a5140', 0); heart(c, mx, -47, 5, '#fff', 0);
   }
   for (const m of [-1, 1]) V(c, E(mx + m * 15, -44, 7.5, 7), SKIN, 4.2);
+  }
   // head
   if (!o.noBun) { V(c, E(-dir * 14, -157, 19, 16), HAIR, 5); curve(c, `M${-dir * 14 - 9} -160Q${-dir * 14} -169 ${-dir * 14 + 9} -160`, 2.6, shade(HAIR)); V(c, R(-dir * 13 - 12, -148, 24, 8, 4), o.scrunch || C.coral, 3.8); }
   if (!o.dad) V(c, SVG('M-50 -98C-56 -154 -30 -160 0 -160C30 -160 56 -154 50 -98C50 -84 44 -76 40 -76L-40 -76C-44 -76 -50 -84 -50 -98Z', 60), HAIR, 5);
