@@ -84,7 +84,7 @@ function enterRoom(i) {
   if (F.done) for (const g of F.guardsLive) g.rate *= 0.6;
   for (const t of F.things) if (!t.done) t.n = 0;
   S.dark = 0;
-  Object.assign(S.L, { x: F.entry, y: FLOOR_Y, vx: 0, vy: 0, dir: 1, onGround: true, crouch: false, buf: 0, stun: 0, safe: 0 });
+  Object.assign(S.L, { x: F.entry, y: FLOOR_Y, vx: 0, vy: 0, dir: 1, onGround: true, crouch: false, buf: 0, stun: 0, safe: 0, tuck: null });
   S.trail = [{ x: S.L.x, y: S.L.y, dir: 1, crouch: false, air: false, cum: 0 }];
   S.camX = clamp(S.L.x - VW / 2, 0, F.W - VW); S.parts = []; S.banner = 4.2; S.nag = 0;
   saveGame();
@@ -174,6 +174,12 @@ function playPress(a) {
   const L = S.L;
   if (a === 'start' || a === 'coin') { pause(); return; }
   if (L.stun > 0) return;
+  if (L.tuck) {   // under the basket: any move climbs out
+    if (['left', 'right', 'main', 'up'].includes(a) && clock() - Math.max(L.tuck.doneAt, L.tuck.flipAt || 0) > .55) { L.tuck = null; sfx.pop(); L.buf = a === 'main' ? 0.12 : 0; }
+    if (a === 'giggle') { sfx.giggle(); word(L.x, L.y - 80, 'hee hee!'); makeNoise(L.x, 300); }
+    return;
+  }
+  if (a === 'down' || a === 'second') { const t = basketNear(); if (t) { tuckUnder(t); return; } }
   if (a === 'main') L.buf = 0.12;
   if (a === 'second') interact();
   if (a === 'giggle') { sfx.giggle(); word(L.x + L.dir * 30, L.y - 64, 'hee hee!'); makeNoise(L.x, 300); }
@@ -209,7 +215,12 @@ function dust(x, y, n) { for (let i = 0; i < n; i++) S.parts.push({ x: x + (Math
 const under = x => S.F.covers.find(t => x > t.x + 4 && x < t.x + t.w - 4);                 // under a table?
 const squeezeAt = x => S.F.squeezes.find(q => x > q.x - 8 && x < q.x + q.w + 8);          // in a tummy-only spot?
 const hideAt = x => S.F.hides.find(h => x > h.x0 && x < h.x1);                             // next to a basket or box?
-const safeHere = L => !!(under(L.x) || squeezeAt(L.x) || (L.crouch && L.onGround && hideAt(L.x)));
+const basketNear = () => { const L = S.L, t = S.F.things.find(t => t.art === 'laundry' && t.done && Math.abs(t.x - L.x) < 110), o = t && nearThing(); return t && L.onGround && L.y === FLOOR_Y && !(o && Math.abs(o.x - L.x) < Math.abs(t.x - L.x)) ? t : null; };
+function tuckUnder(t) {   // flip the laundry basket over the whole crew. They stay hidden until you move
+  const L = S.L; L.tuck = t; L.vx = 0; L.buf = 0; t.dir = Math.sign(t.x - L.x) || L.dir;
+  if (clock() - t.doneAt > .1) { t.flipAt = clock(); sfx.jump(); setTimeout(() => sfx.land(), 450); }
+}
+const safeHere = L => !!(L.tuck || under(L.x) || squeezeAt(L.x) || (L.crouch && L.onGround && hideAt(L.x)));
 
 function trailPoint(d) {
   const T = S.trail, target = T[T.length - 1].cum - d;
@@ -301,12 +312,12 @@ function finishThing(t) {
     if (S.crew.length < 4) { S.crew.push(BABIES[t.baby]); save.crew = S.crew.map(c => KEYS.find(k => BABIES[k] === c)); }
     S.stats.rescued++; sfx.rescue(); puff(t.x, t.y - 40, 14); toast('A new baby joined your crew!', 2.4); saveGame(); return;
   }
-  sfx[t.sound](); word(t.x, t.y - t.h, t.word, true); puff(t.x, t.y - 40, 9); if (t.noise) makeNoise(t.x, t.noise);
+  sfx[t.sound](); word(t.x, t.y - t.h, t.word, true); puff(t.x, t.y - 40, 9); if (t.noise) makeNoise(t.x + (t.art === 'laundry' ? 100 : 0), t.noise);   // Mom stops beside the basket, so you can see the eyes
   if (t.type === 'job') {
     S.stats.jobs++; F.done = !jobsLeft(F).length;
     if (F.done) setTimeout(() => { sfx.gate(); toast(F.last ? 'Mess complete! Hurry back to your crib!' : 'The baby gate is open!', 2.8); }, 700);
   } else S.stats.bonus++;
-  if (t.art === 'laundry') F.hides.push({ x0: t.x - 66, x1: t.x + 66, what: 'under the basket', thing: t });   // now it's a hiding spot
+  if (t.art === 'laundry') tuckUnder(t);   // it lands right on top of you!
   saveGame();
 }
 function leaveRoom() {
@@ -345,6 +356,11 @@ function update(dt) {
 }
 function stepLeader(dt) {
   const L = S.L, F = S.F;
+  if (L.tuck) {   // slide to the middle of the basket and stay put
+    const k = Math.min(1, dt * 9); L.x += (L.tuck.x - L.x) * k; L.y = FLOOR_Y; L.vx = L.vy = 0; L.crouch = L.onGround = true; S.snug += (1 - S.snug) * k;
+    const e = S.trail[S.trail.length - 1]; S.trail.push({ x: L.x, y: L.y, dir: L.dir, crouch: true, air: false, cum: e.cum + Math.abs(L.x - e.x) }); if (S.trail.length > 800) S.trail.shift();
+    S.camX += (clamp(L.x - VW * 0.45 + L.dir * 70, 0, F.W - VW) - S.camX) * Math.min(1, dt * 4); return;
+  }
   L.stun = Math.max(0, L.stun - dt); L.safe = Math.max(0, L.safe - dt); L.sq -= dt; S.nag -= dt;
   const stunned = L.stun > 0, down = !stunned && held('down'), inSq = squeezeAt(L.x);
   const mv = stunned ? 0 : (held('right') ? 1 : 0) - (held('left') ? 1 : 0);
@@ -382,7 +398,6 @@ function stepLeader(dt) {
     const t = F.things.find(t => t.ram && !t.done && Math.abs(t.x - L.x) < 44); if (t) { t.dir = L.dir; finishThing(t); }
   }
   for (const b of F.bottles) if (!b.got && Math.abs(b.x - L.x) < 32 && Math.abs(b.y - (L.y - 26)) < 42) { b.got = true; S.stats.bottles++; sfx.treat(); S.parts.push({ x: b.x, y: b.y, vy: -60, t: 0, life: .7, text: '+1' }); }
-  for (const h of F.hides) if (h.thing) h.thing.lift = h === hideAt(L.x) ? Math.sin(Math.PI * clamp(S.snug, 0, 1)) * 16 : 0;   // the basket hops up to let you in
   S.snug += ((L.crouch && hideAt(L.x) ? 1 : 0) - S.snug) * Math.min(1, dt * 10);
   const T = S.trail, last = T[T.length - 1], d = Math.hypot(L.x - last.x, L.y - last.y);
   if (d >= 3) { T.push({ x: L.x, y: L.y, dir: L.dir, crouch: L.crouch, air: !L.onGround, cum: last.cum + d }); if (T.length > 800) T.splice(0, T.length - 800); }
@@ -494,7 +509,7 @@ function drawPlay() {
   if (S.dark > 0) { ctx.globalAlpha = Math.min(1, S.dark * 2); ctx.fillStyle = 'rgba(34,24,78,.42)'; ctx.fillRect(cam, 0, VW, VH); ctx.globalAlpha = 1; }
   for (const g of F.guardsLive) if (g.type !== 'roomba') drawGuard(g, now);   // grown-ups walk in front of everything
   const L = S.L;
-  if (safeHere(L)) { const y = hideAt(L.x) && L.crouch ? FLOOR_Y - 108 : squeezeAt(L.x) ? FLOOR_Y - 140 : TABLE_TOP - 40; ctx.font = '700 17px Fredoka, sans-serif'; ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.textAlign = 'center'; ctx.strokeText('hidden!', L.x, y); txt(ctx, 'hidden!', L.x, y, 17, '#6d5560', 'center', 700); }
+  if (safeHere(L)) { const y = L.tuck || (hideAt(L.x) && L.crouch) ? FLOOR_Y - 108 : squeezeAt(L.x) ? FLOOR_Y - 140 : TABLE_TOP - 40; ctx.font = '700 17px Fredoka, sans-serif'; ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.textAlign = 'center'; ctx.strokeText('hidden!', L.x, y); txt(ctx, 'hidden!', L.x, y, 17, '#6d5560', 'center', 700); }
   if (mode === 'caught') speech(S.caughtBy);
   drawParts();
   ctx.restore();
@@ -502,9 +517,10 @@ function drawPlay() {
 }
 function drawCrew(now) {
   const crew = crewMembers(), L = S.L, h = L.crouch && L.onGround && hideAt(L.x);
-  if (h && h.thing) {   // under the laundry basket: nothing shows but two eyes, and they watch the closest grown-up
-    const t = h.thing, near = S.F.guardsLive.filter(g => PEOPLE.includes(g.type)).sort((a, b) => Math.abs(a.x - t.x) - Math.abs(b.x - t.x))[0];
-    if (!t.lift || t.lift < 8) basketEyes(ctx, t.x, FLOOR_Y - (t.lift || 0), near ? clamp((near.x - t.x) / 120, -1, 1) : 0, now);
+  const tuck = L.tuck, landed = tuck && now - Math.max(tuck.doneAt, tuck.flipAt || 0) > .5;
+  if (landed) {   // under the laundry basket: nothing shows but two eyes, and they watch the closest grown-up
+    const t = tuck, near = S.F.guardsLive.filter(g => PEOPLE.includes(g.type)).sort((a, b) => Math.abs(a.x - t.x) - Math.abs(b.x - t.x))[0];
+    basketEyes(ctx, t.x, FLOOR_Y, near ? clamp((near.x - t.x) / 120, -1, 1) : 0, now);
     return;
   }
   if (h) {
@@ -518,6 +534,7 @@ function drawCrew(now) {
     const m = crew[i];
     A.babyCrawl(ctx, m.x, m.y, i === 0 ? .82 : .74, m.col, m.dir, m.air ? 'jump' : m.crouch ? 'crouch' : moving ? 'walk' : 'stand', m.ph * 1.6);
   }
+  if (tuck) tuck.draw(ctx, tuck, now);   // the basket comes down over them
   if (L.stun > 0) for (let k = 0; k < 3; k++) { const a = now * 5 + k * 2.1; heart(ctx, L.x + Math.cos(a) * 26, L.y - 70 + Math.sin(a) * 7, 6, '#f6a9ba', 2.5); }
 }
 function drawParts() {
@@ -596,7 +613,10 @@ function drawHUD() {
   if (mode !== 'play') return;
   const t = nearThing(), L = S.L, h = hideAt(L.x);
   const say = t && t.type === 'secret' && t.stage ? (t.vent.open ? 'crawl into the vent' : 'pull on the vent cover') : t && t.verb;
-  if (t) A.prompt(ctx, VW / 2, 446, colorFor('second'), labelFor('second'), say + (t.taps > 1 ? `  (${t.taps - t.n} to go)` : ''));
+  const bk = !L.tuck && basketNear();
+  if (L.tuck) A.prompt(ctx, VW / 2, 446, '#d9d4e8', moveName(), 'to climb out');
+  else if (bk) A.prompt(ctx, VW / 2, 446, colorFor('second'), labelFor('second'), 'hide under the basket');
+  else if (t) A.prompt(ctx, VW / 2, 446, colorFor('second'), labelFor('second'), say + (t.taps > 1 ? `  (${t.taps - t.n} to go)` : ''));
   else if (h && !L.crouch) A.prompt(ctx, VW / 2, 446, '#d9d4e8', 'Hold ' + labelFor('down'), 'to hide ' + h.what);
   drawControlsBar();
 }

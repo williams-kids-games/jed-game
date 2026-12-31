@@ -77,11 +77,11 @@ const ART = {
   banana(c, t) { if (t.done) { V(c, SVG(`M${t.x - 34} ${t.y + 3}q-6 -9 8 -9q4 -10 16 -4q12 -8 18 2q16 -3 13 5q14 0 8 6Z`, 14), '#ffe28a', 4.4); return; } const s = 1 - (t.n || 0) * .22; c.save(); c.translate(t.x, t.y); c.scale(1 + (t.n || 0) * .15, s); V(c, SVG('M-28 -22Q-20 6 14 0Q28 -4 30 -14Q8 -8 -4 -16Q-14 -22 -18 -30Q-28 -34 -28 -22Z', 16), C.butter, 5); V(c, R(-29, -36, 9, 9, 2), '#a8734f', 3.4); c.restore(); },
   laundry(c, t, now) {   // flips all the way over, then it's a hiding spot: you go under and only your eyes show
     const cloth = (x, y, k) => V(c, SVG(`M${x - 24} ${y + 2}q-4 -22 14 -18q10 -12 20 0q18 0 14 18Z`, 20), k, 4.4);
-    const k = !t.done ? 0 : t.doneAt ? Math.min(1, (now - t.doneAt) / .5) : 1, dir = t.dir || 1;
+    const k = !t.done ? 0 : t.doneAt ? Math.min(1, (now - t.doneAt) / .5) : 1, dir = t.dir || 1, f = t.flipAt ? Math.min(1, (now - t.flipAt) / .5) : 1, up = Math.sin(k * Math.PI) * 46 + Math.sin(f * Math.PI) * 84;   // f = flipping over you again
     if (!t.done) [[-36, -52, C.coral], [-10, -58, C.sky], [18, -54, C.butter], [40, -52, C.lilac]].forEach(([a, b, q]) => cloth(t.x + a, t.y + b, q));
     else { [[64, C.lilac], [-70, C.sky]].forEach(([a, q], i) => cloth(t.x + a * k, t.y - Math.sin(k * Math.PI) * (50 + i * 20), q)); }
-    c.save(); c.translate(t.x, t.y - 31 - k * 4 - Math.sin(k * Math.PI) * 46 - (t.lift || 0)); c.rotate(k * Math.PI * dir + (t.wob > 0 && !t.done ? .14 * dir : 0)); A.basket(c, 0, 31, 1.15); c.restore();
-    if (k === 1) { const y = t.y - (t.lift || 0); V(c, R(t.x - 25, y - 45, 50, 24, 12), '#4d3b5e', 4.2, { matte: 1 }); cloth(t.x - 8, y - 66, C.coral); }
+    c.save(); c.translate(t.x, t.y - 31 - k * 4 - up); c.rotate((k * Math.PI + (f < 1 ? f * Math.PI * 2 : 0)) * dir + (t.wob > 0 && !t.done ? .14 * dir : 0)); A.basket(c, 0, 31, 1.15); c.restore();
+    if (k === 1 && f === 1) { const y = t.y; V(c, R(t.x - 25, y - 45, 50, 24, 12), '#4d3b5e', 4.2, { matte: 1 }); cloth(t.x - 8, y - 66, C.coral); }
   },
   paint(c, t) {   // washable paint and a big sheet of paper taped to the wall
     V(c, R(t.x - 64, t.y - 96, 128, 84, 4), C.white, 4.8, { matte: 1 }); for (const [a, b] of [[-64, -96], [52, -96]]) V(c, R(t.x + a - 4, t.y + b - 4, 20, 9, 2), C.butter, 3);
