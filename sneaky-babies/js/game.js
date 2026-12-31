@@ -62,6 +62,8 @@ function newGame(resume = false) {
   const at = resume && save.at;
   if (at && rooms[at.ri]) {
     S.stats = { ...S.stats, ...at.stats, done: [...at.stats.done] };
+    // the laundry basket always starts right side up and full, even after a reload
+    const folded = S.stats.done.filter(id => !id.startsWith('laundry')); S.stats.jobs -= S.stats.done.length - folded.length; S.stats.done = folded;
     for (const F of rooms) { for (const t of F.things) t.done = S.stats.done.includes(t.id + F.name); F.done = !jobsLeft(F).length; }
     enterRoom(at.ri);
     if (at.ri > 0) toast(`Welcome back! Picking up in room ${at.ri + 1}.`, 3);
@@ -174,8 +176,11 @@ function playPress(a) {
   const L = S.L;
   if (a === 'start' || a === 'coin') { pause(); return; }
   if (L.stun > 0) return;
-  if (L.tuck) {   // under the basket: any move climbs out
-    if (['left', 'right', 'main', 'up'].includes(a) && clock() - Math.max(L.tuck.doneAt, L.tuck.flipAt || 0) > .55) { L.tuck = null; sfx.pop(); L.buf = a === 'main' ? 0.12 : 0; }
+  if (L.tuck) {   // under the basket: S climbs out (and S gets back in)
+    if (clock() - Math.max(L.tuck.doneAt, L.tuck.flipAt || 0) > .6) {
+      if (a === 'second') { L.tuck.wob = .3; L.tuck = null; sfx.pop(); return; }
+      if (['left', 'right', 'main', 'up'].includes(a)) { L.tuck.wob = .25; sfx.swat(); }   // it just wiggles
+    }
     if (a === 'giggle') { sfx.giggle(); word(L.x, L.y - 80, 'hee hee!'); makeNoise(L.x, 300); }
     return;
   }
@@ -246,6 +251,7 @@ function interact() {
   if (!t) { sfx.swat(); return; }
   if (t.type === 'toy') { playToy(t); return; }
   if (t.type === 'secret') { pokeSecret(t); return; }
+  if (t.zoom) { t.wob = .35; sfx.swat(); toast(`Too sturdy! Back up, hold ${labelFor('zoom')} and zoom right through it!`, 2.6); return; }
   t.n++; t.wob = .35; t.dir = Math.sign(t.x - L.x) || L.dir;
   if (t.n < t.taps) { sfx[t.tapSound || 'swat'](); word(t.x + (Math.random() - .5) * 40, t.y - t.h, t.tapWord || 'bop!'); if (t.tapNoise) makeNoise(t.x, t.tapNoise); return; }
   finishThing(t);
@@ -614,8 +620,9 @@ function drawHUD() {
   const t = nearThing(), L = S.L, h = hideAt(L.x);
   const say = t && t.type === 'secret' && t.stage ? (t.vent.open ? 'crawl into the vent' : 'pull on the vent cover') : t && t.verb;
   const bk = !L.tuck && basketNear();
-  if (L.tuck) A.prompt(ctx, VW / 2, 446, '#d9d4e8', moveName(), 'to climb out');
+  if (L.tuck) A.prompt(ctx, VW / 2, 446, colorFor('second'), labelFor('second'), 'climb out');
   else if (bk) A.prompt(ctx, VW / 2, 446, colorFor('second'), labelFor('second'), 'hide under the basket');
+  else if (t && t.zoom) A.prompt(ctx, VW / 2, 446, colorFor('zoom'), 'Hold ' + labelFor('zoom'), 'and zoom through it!');
   else if (t) A.prompt(ctx, VW / 2, 446, colorFor('second'), labelFor('second'), say + (t.taps > 1 ? `  (${t.taps - t.n} to go)` : ''));
   else if (h && !L.crouch) A.prompt(ctx, VW / 2, 446, '#d9d4e8', 'Hold ' + labelFor('down'), 'to hide ' + h.what);
   drawControlsBar();

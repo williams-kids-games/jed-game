@@ -80,7 +80,7 @@ const ART = {
     const k = !t.done ? 0 : t.doneAt ? Math.min(1, (now - t.doneAt) / .5) : 1, dir = t.dir || 1, f = t.flipAt ? Math.min(1, (now - t.flipAt) / .5) : 1, up = Math.sin(k * Math.PI) * 46 + Math.sin(f * Math.PI) * 84;   // f = flipping over you again
     if (!t.done) [[-36, -52, C.coral], [-10, -58, C.sky], [18, -54, C.butter], [40, -52, C.lilac]].forEach(([a, b, q]) => cloth(t.x + a, t.y + b, q));
     else { [[64, C.lilac], [-70, C.sky]].forEach(([a, q], i) => cloth(t.x + a * k, t.y - Math.sin(k * Math.PI) * (50 + i * 20), q)); }
-    c.save(); c.translate(t.x, t.y - 31 - k * 4 - up); c.rotate((k * Math.PI + (f < 1 ? f * Math.PI * 2 : 0)) * dir + (t.wob > 0 && !t.done ? .14 * dir : 0)); A.basket(c, 0, 31, 1.15); c.restore();
+    c.save(); c.translate(t.x, t.y - 31 - k * 4 - up); c.rotate((k * Math.PI + (f < 1 ? f * Math.PI * 2 : 0)) * dir + (t.wob > 0 ? Math.sin(now * 40) * (t.done ? .05 : .14) : 0)); A.basket(c, 0, 31, 1.15); c.restore();
     if (k === 1 && f === 1) { const y = t.y; V(c, R(t.x - 25, y - 45, 50, 24, 12), '#4d3b5e', 4.2, { matte: 1 }); cloth(t.x - 8, y - 66, C.coral); }
   },
   paint(c, t) {   // washable paint and a big sheet of paper taped to the wall
@@ -138,8 +138,8 @@ export const DUCTS = [
   ['S..d..#b...#r', '##.##.#.##.#.', 'b..#..d....#.', '##.#.###.#...', '#b...#E..#.#b'],
 ];
 const T = (art, type, x, label, verb, o = {}) => ({ id: art + x, art, type, x, y: G, label, verb, taps: 1, noise: 300, word: 'hee hee!', sound: 'yoink', h: 70, ...o, draw: ART[art] });
-const LEGO = { taps: 1, ram: true, noise: 1300, word: 'CRASH!', sound: 'clatter', h: 130 };
-const TOWER = { taps: 2, ram: true, noise: 1300, word: 'CLICK CLACK CRASH!', sound: 'clatter', tapWord: 'wobble...', h: 188 };
+const LEGO = { ram: true, zoom: true,   /* only a turbo crawl knocks these down */ noise: 1300, word: 'CRASH!', sound: 'clatter', h: 130 };
+const TOWER = { ram: true, zoom: true,   /* only a turbo crawl knocks these down */ noise: 1300, word: 'CLICK CLACK CRASH!', sound: 'clatter', tapWord: 'wobble...', h: 188 };
 const friend = (x, baby) => ({ ...T('playpen', 'rescue', x, '', 'let your friend out', { h: 60 }), baby });
 
 export const GAME_ROOMS = () => [
@@ -168,9 +168,9 @@ export const GAME_ROOMS = () => [
     boxes: [], poufs: [{ x: 1420, w: 90 }], squeaks: [{ x0: 720, x1: 810 }], glows: [[600, 170, 240], [1650, 200, 260]],
     bottles: bottles([500], [610], [920, G - 14], [1010, G - 14], [1465, G - 92], [1580], [1710], [2140]),
     things: [
-      T('tiles', 'job', 1330, 'Destroy the magnet tile tower', 'push the tower', TOWER),
+      T('tiles', 'job', 1330, 'Destroy the magnet tile tower', 'zoom through it!', TOWER),
       T('tissues', 'job', 1880, 'Pull out all the tissues', 'pull a tissue', { taps: 6, noise: 0, tapWord: 'fwip!', tapSound: 'fwip', word: 'ALL GONE!', sound: 'fwip' }),
-      T('blocks', 'bonus', 310, 'Knock down the ABC blocks', 'bonk the blocks', { ram: true, noise: 500, word: 'BONK!', sound: 'clatter', h: 104 }),
+      T('blocks', 'bonus', 310, 'Knock down the ABC blocks', 'zoom through it!', { ram: true, zoom: true, noise: 500, word: 'BONK!', sound: 'clatter', h: 104 }),
       friend(2050, 'stuck'), ...secret(200, 1645, 'teddy', 0), toy('lamp', 790), toy('piano', 1135), toy('ball', 1800),
     ],
     guards: [{ type: 'mom', x: 700, dir: 1, a: 470, b: 1150 }, { type: 'dad', x: 1980, dir: -1, a: 1500, b: 2120 }],
@@ -184,9 +184,9 @@ export const GAME_ROOMS = () => [
     boxes: [], poufs: [{ x: 1410, w: 80 }], squeaks: [], glows: [[600, 200, 240], [1800, 200, 260]],
     bottles: bottles([400, G - 14], [540, G - 14], [660], [1255], [1450, G - 92], [1740, G - 14], [2040]),
     things: [
-      T('bricks', 'job', 930, 'Crash the Lego castle', 'crash the Legos', LEGO),
+      T('bricks', 'job', 930, 'Crash the Lego castle', 'zoom through it!', LEGO),
       T('paint', 'job', 1915, 'Paint with your hands', 'splat a handprint', { taps: 4, noise: 0, tapWord: 'splat!', tapSound: 'lick', word: 'MASTERPIECE!', sound: 'yoink', h: 110 }),
-      T('blocks', 'bonus', 1565, 'Knock down the ABC blocks', 'bonk the blocks', { ram: true, noise: 500, word: 'BONK!', sound: 'clatter', h: 104 }),
+      T('blocks', 'bonus', 1565, 'Knock down the ABC blocks', 'zoom through it!', { ram: true, zoom: true, noise: 500, word: 'BONK!', sound: 'clatter', h: 104 }),
       friend(220, 'midnight'), ...secret(750, 2100, 'boxes', 1), toy('ball', 1055), toy('bunny', 2245),
     ],
     guards: [{ type: 'sis', x: 1100, dir: 1, a: 700, b: 1500 }, { type: 'dad', x: 2200, dir: -1, a: 1660, b: 2240 }],
@@ -220,7 +220,7 @@ export const GAME_ROOMS = () => [
       ...secret(545, 1385, 'pillows', 3), toy('lamp', 1750), toy('bunny', 2415),
       T('laundry', 'job', 675, 'Tip over the clean laundry', 'tip the basket', { taps: 3, ram: true, noise: 500, tapWord: 'heave!', tapSound: 'jump', word: 'FLUMP!', sound: 'land', h: 110 }),
       T('roll', 'job', 1590, 'Unroll the toilet paper', 'unroll it', { taps: 3, noise: 0, tapWord: 'fwip!', tapSound: 'fwip', word: 'WHEEE!', sound: 'fwip' }),
-      T('tiles', 'job', 2310, 'Smash one more tile tower', 'push the tower', TOWER),
+      T('tiles', 'job', 2310, 'Smash one more tile tower', 'zoom through it!', TOWER),
       T('books', 'bonus', 810, 'Empty the bookshelf', 'pull out a book', { taps: 4, noise: 0, tapNoise: 0, tapWord: 'flop!', tapSound: 'fwip', word: 'flop flop flop!', sound: 'fwip', h: 86 }),
     ],
     guards: [{ type: 'mom', x: 800, dir: 1, a: 330, b: 1050 }, { type: 'dad', x: 2100, dir: -1, a: 1560, b: 2340 }],
